@@ -6,29 +6,32 @@
 
 Hybrid 3-branch decision flow:
 
-1. **Message In** → Azure Container Apps (webhook) → Service Bus → Classify + RAG
-2. **Branch A** (FAQ + high confidence + non-negative sentiment): Gemini → Azure Function → Auto-reply
+1. **Message In** → API Gateway → webhook Lambda → SQS (one queue per channel) → worker Lambda (classify + FAQ match)
+2. **Branch A** (FAQ + high confidence + non-negative sentiment): Gemini → gated send Lambda → Auto-reply
 3. **Branch B** (urgent / negative): FCM push notify → Owner replies
 4. **Branch C** (low confidence / complex): Dashboard queue → Owner reviews and replies
 
 ## Tech Stack
 
-Azure for Students (no card; standard credit is $100, the portal shows $9,523 in a currency not yet confirmed) is the cloud. Cloud is the main focus and ML is kept minimal. Gemini (AI Studio key) is the ML API. Firebase is used only for owner login and web push, both on the free Spark plan.
+AWS Free plan is the cloud, with a $0 budget: only the Free plan credits and always-free services are used. Cloud is the main focus and ML is kept minimal. Gemini (AI Studio key) is the ML API. Firebase is used only for owner login and web push, both on the free Spark plan. Region: `ap-south-1` (Mumbai), to be confirmed when the account is created.
 
 | Layer | Technology |
 |---|---|
-| Channel webhooks (WhatsApp, Instagram, Gmail) | Azure Container Apps — receives and validates incoming webhook pushes |
-| Message routing | Azure Service Bus (Standard tier, topics) — one topic per channel |
-| Conversation state & message history | Azure Cosmos DB for NoSQL (free tier) |
-| Intent & sentiment classification | Gemini via the `google-genai` SDK, structured JSON output |
+| Channel webhooks (WhatsApp, Instagram, Gmail) | API Gateway (HTTP API) → webhook Lambda — receives and validates incoming webhook pushes |
+| Message routing | Amazon SQS standard queues — one queue per channel (always-free tier) |
+| Conversation state & message history | Amazon DynamoDB, provisioned capacity inside the always-free limit (25 GB, 25 RCU/WCU) |
+| Intent & sentiment classification | Gemini via the `google-genai` SDK, structured JSON output, run in the worker Lambda |
 | Trained classifier (offline ML evidence) | scikit-learn Logistic Regression on Gemini embeddings, `data-pipeline/train.py`, 5-fold CV. Not in the live path; the worker uses the Gemini call above |
-| RAG match + confidence score | Gemini embeddings (768 dims) + Cosmos DB vector search |
+| RAG match + confidence score | Gemini embeddings (768 dims) stored on the FAQ items in DynamoDB; the worker computes cosine similarity in memory (12 FAQs). No vector database |
 | LLM reply/summary generation | Gemini via the `google-genai` SDK, AI Studio API key (`GEMINI_API_KEY`), behind one function so the provider can be swapped |
-| Outbound auto-reply — gated | Azure Function → WhatsApp Cloud API / Instagram Graph API / Gmail API |
+| Outbound auto-reply — gated | Lambda → WhatsApp Cloud API / Instagram Graph API / Gmail API |
 | Owner notifications (urgent/low-confidence) | Firebase Cloud Messaging (web push) |
-| Owner login | Firebase Auth (Google sign-in, one allowed email); Functions verify the Firebase ID token |
-| Owner dashboard | React/Next.js static export on Azure Static Web Apps; polls an Azure Functions HTTP API every 3–5 s |
-| Gate log & analytics | Cosmos DB `gate_logs` container; KPIs and charts in the dashboard Analytics screen and the evaluation script |
+| Owner login | Firebase Auth (Google sign-in, one allowed email); the API Lambdas verify the Firebase ID token. Cognito is the AWS-native alternative |
+| Owner dashboard | React/Next.js static export on S3 + CloudFront; polls an API Gateway + Lambda API every 3–5 s |
+| Gate log & analytics | DynamoDB `gate_logs` table; KPIs and charts in the dashboard Analytics screen and the evaluation script |
+| Secrets and config | `.env` locally; Lambda environment variables from the template, secrets in SSM Parameter Store (standard parameters are free) |
+| Logs, IAM, cost guard | CloudWatch Logs, one IAM role per Lambda (least privilege), AWS Budgets zero-spend budget |
+| Deploy | AWS SAM template in `infra/` |
 
 ## Confidence Gate Logic
 
@@ -40,26 +43,26 @@ Three conditions, evaluated in order. All three must pass for auto-reply to fire
 | 2 | Confidence score ≥ 0.85 | → Dashboard queue |
 | 3 | Sentiment ≠ negative | → FCM push notify |
 
-Every evaluation (pass or fail) is logged to the Cosmos DB `gate_logs` container with intent, confidence, sentiment, and channel.
+Every evaluation (pass or fail) is logged to the DynamoDB `gate_logs` table with intent, confidence, sentiment, and channel.
 
 ## Data Flow Walkthrough
 
 ### Walkthrough A: High-confidence FAQ (all gates pass) → auto-reply
 
 1. Customer sends "What time do you open on Sunday?" on WhatsApp.
-2. WhatsApp pushes webhook to Container Apps; signature validated.
-3. Container Apps publishes to the `whatsapp` Service Bus topic and writes the message to Cosmos DB.
-4. Classifier returns intent = FAQ, sentiment = neutral.
-5. RAG embeds the query, Cosmos DB vector search returns the top FAQ match with confidence 0.92.
+2. WhatsApp pushes webhook to API Gateway, which invokes the webhook Lambda; signature validated.
+3. The webhook Lambda writes the message to DynamoDB and sends it to the `whatsapp` SQS queue.
+4. The worker Lambda (SQS trigger) classifies: intent = FAQ, sentiment = neutral.
+5. RAG embeds the query and compares it with the FAQ embeddings; top match has confidence 0.92.
 6. Gate: FAQ ✓, 0.92 ≥ 0.85 ✓, sentiment ≠ negative ✓ → pass.
 7. Gemini generates a reply grounded in the matched FAQ.
-8. Gated Azure Function sends the reply via WhatsApp Cloud API; Cosmos DB and `gate_logs` updated.
+8. The gated send Lambda sends the reply via WhatsApp Cloud API; DynamoDB and `gate_logs` updated.
 
 ### Walkthrough B: Complaint / negative → FCM push notify → owner replies
 
 1. Customer sends "My order is wrong and nobody is answering!" on Gmail.
-2. Container Apps ingests, publishes to the `gmail` topic, stores in Cosmos DB.
-3. Classifier returns intent = complaint, sentiment = negative.
+2. The webhook Lambda ingests, sends to the `gmail` queue, stores in DynamoDB.
+3. The worker classifies: intent = complaint, sentiment = negative.
 4. Gate fails (intent ≠ FAQ, sentiment = negative). No Gemini reply call, no auto-reply.
 5. FCM push sent to owner's phone (target < 5 s).
 6. Owner opens the dashboard, sees the conversation, replies personally.
@@ -74,7 +77,7 @@ Every evaluation (pass or fail) is logged to the Cosmos DB `gate_logs` container
 5. Owner reviews at their convenience and replies from the dashboard.
 6. Gate decision logged to `gate_logs` (useful for tuning the threshold and finding FAQ gaps).
 
-## Azure Services Diagram
+## AWS Services Diagram
 
 ```
  WhatsApp        Instagram         Gmail
@@ -82,46 +85,48 @@ Every evaluation (pass or fail) is logged to the Cosmos DB `gate_logs` container
     └───────┬────────┴───────┬───────┘
             ▼                ▼
    ┌──────────────────────────────┐
-   │ Container Apps (webhooks)    │── validate ──► Cosmos DB (messages)
+   │ API Gateway → webhook Lambda │── validate ──► DynamoDB (messages)
    └──────────────┬───────────────┘
                   ▼
    ┌──────────────────────────────┐
-   │ Service Bus (1 topic/channel)│
+   │ SQS (1 queue per channel)    │
    └──────────────┬───────────────┘
                   ▼
    ┌──────────────────────────────┐
-   │ Container Apps (classifier)  │
+   │ Worker Lambda (SQS trigger)  │
    │  • Gemini intent + sentiment │
    │  • Gemini embeddings         │
-   │  • Cosmos DB vector search   │ FAQ match + confidence
+   │  • cosine similarity (FAQs)  │ FAQ match + confidence
    └──────────────┬───────────────┘
                   ▼
         ┌───────────────────┐        every decision
-        │  CONFIDENCE GATE  │──────────────────────────► Cosmos DB gate_logs
+        │  CONFIDENCE GATE  │──────────────────────────► DynamoDB gate_logs
         └───┬───────┬───────┘
    all pass │       │ negative / urgent          low confidence / complex
             ▼       ▼                                   ▼
    ┌────────────┐ ┌──────────────┐          ┌──────────────────────┐
    │ Gemini     │ │ FCM push     │          │ Dashboard queue      │
-   │ reply      │ │ to owner     │          │ (Cosmos DB)          │
+   │ reply      │ │ to owner     │          │ (DynamoDB)           │
    └─────┬──────┘ └──────┬───────┘          └──────────┬───────────┘
          ▼               └──────────────┬──────────────┘
    ┌────────────┐                       ▼
-   │ Azure Func │            ┌─────────────────────┐
+   │ Send Lambda│            ┌─────────────────────┐
    │ (gated     │            │ Owner dashboard     │
    │  send)     │◄───────────│ React/Next.js       │
-   └─────┬──────┘ owner reply│ (Static Web Apps)   │
+   └─────┬──────┘ owner reply│ (S3 + CloudFront)   │
          ▼                   └─────────────────────┘
   WhatsApp Cloud API / Instagram Graph API / Gmail API
 ```
 
 ## Key Design Decisions
 
-- **Container Apps for webhooks** — serverless, scales to zero, free monthly grant. Fits bursty, unpredictable webhook traffic from small businesses.
-- **Service Bus, one topic per channel** — decouples ingestion from processing so webhooks can return fast; per-channel topics keep routing, retries, and failure isolation separate. Topics need the Standard tier (Basic has queues only), paid from student credit.
-- **Cosmos DB** — JSON documents map onto conversation threads and varied channel payloads; native vector search keeps FAQ matching in one service. The free tier gives 1000 RU/s and 25 GB.
-- **Polling instead of realtime listeners** — Cosmos has no `onSnapshot`. The dashboard polls every 3–5 s, which is enough for the demo. SignalR is the upgrade path.
-- **Firebase kept for Auth and FCM only** — both are free on Spark without a card and have no Azure equivalent as simple.
+- **Lambda for everything** — webhook, worker, gated send and dashboard API are all Lambdas. Pay-per-use, scales to zero, and 1 million requests a month are always free. Fits bursty webhook traffic from small businesses.
+- **SQS, one queue per channel** — decouples ingestion from processing so webhooks return fast; per-channel queues keep routing, retries and failure isolation separate. SQS is always free up to 1 million requests a month. A dead-letter queue per channel catches poison messages.
+- **DynamoDB** — JSON-like items map onto conversation threads and varied channel payloads, and the always-free tier covers it. Capacity is provisioned (5 RCU / 5 WCU per table, five tables = 25/25) because on-demand mode is not part of the always-free limit.
+- **No vector database** — shortcut: FAQ embeddings live on the FAQ items and the worker computes cosine similarity in memory. Fine for 12 FAQs; upgrade to OpenSearch, Aurora pgvector or S3 Vectors only if the FAQ set grows into the thousands (those are not free).
+- **Polling instead of realtime listeners** — the dashboard polls every 3–5 s, which is enough for the demo. API Gateway WebSocket is the upgrade path.
+- **Firebase kept for Auth and FCM only** — both are free on Spark without a card, and web push has no simpler AWS equivalent.
 - **Tunable confidence gate** — threshold lives in configuration, not code. Starts at 0.85 and is tuned from `gate_logs` data.
 - **Gemini reply only after the gate passes** — messages routed to push or the dashboard never incur a reply-generation call, which controls cost and avoids generating replies that will never be sent.
-- **One LLM call site** — the provider stays behind one function, so Gemini can move to Azure OpenAI later.
+- **One LLM call site** — the provider stays behind one function, so Gemini can move to Amazon Bedrock later.
+- **$0 guard** — an AWS Budgets zero-spend budget alerts on any charge. The Free plan closes by itself after 6 months or when credits run out, so it cannot bill silently.

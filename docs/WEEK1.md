@@ -16,6 +16,8 @@ Foundation week, branch `backend` (2026-10-21 to 2026-10-28).
 | 10-28 | Switched Gemini client back to AI Studio key (no billing) | 1059a16 |
 | 10-28 | Cloud moved from GCP to Azure for Students, docs updated | 242be79 |
 | 10-28 | Model training rule and Azure plan added to CLAUDE.md | 25a51f7 |
+| 11-17 | Refocus: cloud first, ML minimal | a74eaba |
+| 11-17 | Cloud moved from Azure to AWS, docs rewritten | (this commit) |
 
 ## Deliverables
 
@@ -36,15 +38,15 @@ The Gemini zero-shot baseline for comparison is not run yet (free tier is about 
 
 ## Decisions
 
-- Cloud moved from GCP to Azure for Students (no GCP billing): Container Apps, Service Bus, Azure Functions, Cosmos DB (data, vector search, `gate_logs`), Static Web Apps.
+- Cloud moved from GCP to Azure (no GCP billing), then to AWS on 2026-11-17 ($0 budget): API Gateway + Lambda, SQS, DynamoDB (data and `gate_logs`), S3 + CloudFront.
 - Firebase kept only for Auth and FCM push.
 - Model training stays minimal (updated 2026-11-17): the trained classifiers are offline evidence, no calibrator or dataset growth unless the developer asks. A trained model enters the gate only with developer approval.
 - Auto-reply is RAG-only: confident FAQ match and non-negative sentiment. Complaints only notify the owner.
-- Dashboard polls the Functions API every 3-5 s.
+- Dashboard polls an API Gateway + Lambda API every 3-5 s.
 
 ## Not done yet
 
-- Budget alert and resource group (Azure for Students is already active).
-- Cosmos DB schema approval (`docs/SCHEMA.md`).
+- AWS account on the Free plan, zero-spend budget, IAM user (developer action).
+- DynamoDB schema approval (`docs/SCHEMA.md`).
 - Gemini zero-shot baseline run (optional now). The gate-confidence calibrator is dropped for the cloud-first focus.
 - Trained models are not wired into the live pipeline.

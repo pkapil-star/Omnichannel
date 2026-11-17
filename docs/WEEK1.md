@@ -38,13 +38,13 @@ The Gemini zero-shot baseline for comparison is not run yet (free tier is about 
 
 - Cloud moved from GCP to Azure for Students (no GCP billing): Container Apps, Service Bus, Azure Functions, Cosmos DB (data, vector search, `gate_logs`), Static Web Apps.
 - Firebase kept only for Auth and FCM push.
-- Model training is in scope, offline evaluation first. A trained model enters the gate only with developer approval.
+- Model training stays minimal (updated 2026-11-17): the trained classifiers are offline evidence, no calibrator or dataset growth unless the developer asks. A trained model enters the gate only with developer approval.
 - Auto-reply is RAG-only: confident FAQ match and non-negative sentiment. Complaints only notify the owner.
 - Dashboard polls the Functions API every 3-5 s.
 
 ## Not done yet
 
-- Azure for Students activation, budget alert, resource group (developer action).
+- Budget alert and resource group (Azure for Students is already active).
 - Cosmos DB schema approval (`docs/SCHEMA.md`).
-- Gemini zero-shot baseline run and the gate-confidence calibrator.
+- Gemini zero-shot baseline run (optional now). The gate-confidence calibrator is dropped for the cloud-first focus.
 - Trained models are not wired into the live pipeline.

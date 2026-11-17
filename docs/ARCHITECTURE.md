@@ -13,7 +13,7 @@ Hybrid 3-branch decision flow:
 
 ## Tech Stack
 
-Azure for Students (no card, $100 credit) is the cloud. Gemini (AI Studio key) is the ML API. Firebase is used only for owner login and web push, both on the free Spark plan.
+Azure for Students (no card; standard credit is $100, the portal shows $9,523 in a currency not yet confirmed) is the cloud. Cloud is the main focus and ML is kept minimal. Gemini (AI Studio key) is the ML API. Firebase is used only for owner login and web push, both on the free Spark plan.
 
 | Layer | Technology |
 |---|---|
@@ -21,6 +21,7 @@ Azure for Students (no card, $100 credit) is the cloud. Gemini (AI Studio key) i
 | Message routing | Azure Service Bus (Standard tier, topics) — one topic per channel |
 | Conversation state & message history | Azure Cosmos DB for NoSQL (free tier) |
 | Intent & sentiment classification | Gemini via the `google-genai` SDK, structured JSON output |
+| Trained classifier (offline ML evidence) | scikit-learn Logistic Regression on Gemini embeddings, `data-pipeline/train.py`, 5-fold CV. Not in the live path; the worker uses the Gemini call above |
 | RAG match + confidence score | Gemini embeddings (768 dims) + Cosmos DB vector search |
 | LLM reply/summary generation | Gemini via the `google-genai` SDK, AI Studio API key (`GEMINI_API_KEY`), behind one function so the provider can be swapped |
 | Outbound auto-reply — gated | Azure Function → WhatsApp Cloud API / Instagram Graph API / Gmail API |

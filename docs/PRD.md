@@ -10,6 +10,10 @@ An AI-powered system that unifies incoming messages from WhatsApp, Instagram, an
 - **Urgent / negative sentiment** → FCM push notification to owner's phone immediately
 - **Low-confidence / complex / booking / complaint** → Dashboard queue, owner replies personally
 
+## Focus
+
+The Azure cloud deployment is the main deliverable. ML is kept minimal: Gemini API calls for classification, embeddings and replies, plus one small trained classifier as offline ML evidence.
+
 ## Problem Statement
 
 Small business owners miss messages across multiple platforms. There is no single inbox. They reply late or not at all, losing customers.
@@ -34,7 +38,7 @@ Local service businesses (salons, parlours, repair shops, restaurants) — typic
 - No agentic booking / calendar actions
 - No customer-facing bot persona
 - No multi-user/team accounts
-- No custom model training (API-only)
+- No heavy model training: the one small scikit-learn classifier (offline evidence) is the only trained model
 
 ## MVP Build Phases
 

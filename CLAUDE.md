@@ -6,7 +6,7 @@
 
 - Unifies WhatsApp, Instagram, and Gmail messages for small local businesses into one owner dashboard on Azure (Azure for Students). Firebase is used only for owner login (Auth) and web push (FCM).
 - Classifies intent and sentiment, scores FAQ-match confidence (Cosmos DB vector search), and routes via a 3-branch gate: auto-reply (Gemini), FCM push, or dashboard queue.
-- Gemini via AI Studio key for embeddings, reply generation and the zero-shot baseline, plus small locally trained models (scikit-learn) for intent/sentiment and gate confidence. See `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/MEMORY.md`.
+- **Focus: Cloud first, ML minimal.** The Azure deployment is the main deliverable. ML is kept to the minimum: Gemini (AI Studio key) for classification, embeddings and replies, plus the one small trained intent/sentiment classifier already built in `data-pipeline/` as ML evidence. See `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/MEMORY.md`.
 
 ## Rules
 
@@ -22,7 +22,7 @@
 
 6. **Commit style** — Use Conventional Commits: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`. Keep commits small and focused.
 
-7. **Model training is in scope, kept small** — Training is a project requirement (needed for the ML subject demo). Train lightweight models locally in `data-pipeline/` (scikit-learn on Gemini embeddings): an intent/sentiment classifier and a gate-confidence calibrator. Always report against the Gemini zero-shot baseline on a held-out split, and save the model with metrics. No GPU or Vertex fine-tuning jobs unless the developer asks. A trained model enters the gate only after explicit developer approval (rule 1); until then it is evaluated offline.
+7. **Training stays minimal** — Cloud is the main focus now. The trained intent/sentiment classifiers in `data-pipeline/` (scikit-learn on Gemini embeddings, 5-fold CV) are the project's ML-training evidence; keep them working but do not expand ML work (no gate-confidence calibrator, no dataset growth, no new models) unless the developer asks. No GPU or fine-tuning jobs. A trained model enters the live gate only after explicit developer approval (rule 1); until then it is offline evidence.
 
 8. **Test before PR** — Always run available tests and lint before pushing. If no test exists for a new feature, write at least one unit test for the critical path.
 
@@ -30,14 +30,14 @@
 
 10. **Log everything to `gate_logs`** — Every gate decision (pass/fail, confidence score, intent, channel) must be logged to the Cosmos DB `gate_logs` container. Never skip logging for a gate evaluation.
 
-11. **Use the ponytail skill for all code** — Invoke the `ponytail` skill before writing, changing, or reviewing any code. Simplest working solution first.
+11. **Use the ponytail skill for all code** — Invoke the `ponytail:ponytail` skill before writing, changing, or reviewing any code. Simplest working solution first.
 
 12. **Update MEMORY.md only after major changes** — Major = new service/module, architecture or stack decision, schema change, gate change, phase completed. Skip for small edits, typos, minor fixes.
 
-13. **Dual-subject project: Cloud + ML** — This project is graded in two subjects. Both must work end to end.
-    - Cloud: Container Apps, Azure Functions, Service Bus, Cosmos DB, Static Web Apps, FCM, IAM/RBAC, deploy config.
-    - ML: trained intent/sentiment classifier and confidence calibrator (train/test split, metrics vs Gemini baseline), embeddings + Cosmos DB vector search FAQ matching, Gemini reply generation, evaluation of the gate (accuracy/precision on a labeled test set).
-    - Do not ship a feature that only satisfies one side. Flag gaps to the developer.
+13. **Cloud first, minimal ML** — The project is still graded in two subjects, but Cloud is the main deliverable and gets the time.
+    - Cloud (main): Container Apps, Azure Functions, Service Bus, Cosmos DB, Static Web Apps, FCM, IAM/RBAC, deploy config, budget alert.
+    - ML (minimal): Gemini intent/sentiment classification, embeddings + Cosmos DB vector search FAQ matching, Gemini reply generation, the existing trained classifier with its CV metrics, and one simple gate results table on the labeled set.
+    - Keep both subjects working end to end, but spend time on Cloud first. Flag ML gaps to the developer instead of expanding ML.
 
 14. **Branch workflow** — Three branches: `main`, `frontend`, `backend`. Dashboard work goes on `frontend`, backend/functions/data-pipeline work on `backend`. Merge to `main` via PR only after tests and lint pass. Never commit directly to `main`.
     - One folder. `backend` touches only `backend/`, `functions/`, `data-pipeline/`, `docs/`. `frontend` touches only `dashboard/`. Branches never edit the same files, so merges to `main` do not conflict.
@@ -52,36 +52,40 @@
 /backend        → Container Apps webhook receivers, Service Bus handlers, classification pipeline
 /functions      → Azure Functions (gated outbound send, dashboard API)
 /dashboard      → React/Next.js owner dashboard
-/data-pipeline  → FAQ embedding/indexing scripts, FAQ seeding
-/docs           → PRD, ARCHITECTURE, MEMORY
-/infra          → Bicep / az CLI scripts (optional)
+/data-pipeline  → FAQ embedding/indexing scripts, FAQ seeding, trained classifier (`train.py`)
+/docs           → PRD, ARCHITECTURE, SCHEMA, MEMORY, WEEK1
+/infra          → Bicep / az CLI scripts (main part of the cloud focus)
 ```
 
 ## 4-Week Plan (demo for professors)
 
-Goal: deployed, demoable system plus visible planning and ML evidence. Free tier only (Azure for Students credit, Gemini AI Studio key, Firebase Spark). Channels: WhatsApp (Meta test number) + simulator script. Instagram and Gmail are future work unless time remains.
+Goal: a deployed, demoable cloud system (main) plus a small piece of ML evidence. Free tier only (Azure for Students credit, Gemini AI Studio key, Firebase Spark). Channels: WhatsApp (Meta test number) + simulator script. Instagram and Gmail are future work unless time remains.
 
 Decided: Azure replaces GCP (the project PDF will be updated). Cosmos DB vector search for FAQ matching; Gemini via AI Studio API key, kept behind one function so the provider can change later. Dashboard polls an Azure Functions API (no realtime listeners).
 
 | Week | Goal | Cloud | ML | Branch |
 |---|---|---|---|---|
-| 1 | Foundation | Azure for Students account, budget alert, resource group, Cosmos schema (discuss first), simulator script | Labeled dataset (~150 messages), sample FAQ file | `backend` |
-| 2 | Phase 1 pipeline | Container Apps webhook → Service Bus → classifier worker → Cosmos DB, FCM push, `gate_logs` | Intent/sentiment classifier, evaluate on dataset | `backend` |
+| 1 | Foundation | Azure for Students account, budget alert, resource group, Cosmos schema (discuss first), simulator script | Labeled dataset (125 messages), sample FAQ file, trained classifier (done) | `backend` |
+| 2 | Phase 1 pipeline | Container Apps webhook → Service Bus → classifier worker → Cosmos DB, FCM push, `gate_logs` | Gemini classify inside the worker (trained model stays offline) | `backend` |
 | 3 | Dashboard + Phase 2 | Dashboard on Static Web Apps, reply-from-dashboard | Embeddings, vector search, confidence score, Gemini reply, gated send function | `frontend` + `backend` |
-| 4 | Prove it | Real WhatsApp hookup, Analytics screen from `gate_logs`, deploy check | Gate evaluation: threshold sweep, false auto-reply rate, results table | both |
+| 4 | Prove it | Real WhatsApp hookup, Analytics screen from `gate_logs`, deploy check | Simple gate results table on the labeled set (route accuracy, false auto-reply count) | both |
+
+Cloud build order: resource group + budget alert → Cosmos DB (free tier) → Service Bus topics → Container Apps (webhook, then classifier worker) → Azure Functions (gated send, dashboard API) → Static Web Apps + Firebase Auth/FCM. Docker and Azure Functions Core Tools are needed locally.
 
 Week 4 also: slides, screen-recorded backup demo, short report.
 
 Demo script (5 min): FAQ message auto-replies; angry complaint triggers push, no auto-reply; vague message lands in dashboard queue; show `gate_logs` and evaluation table.
 
-Priority if time runs short: (1) Phase 1 deployed end to end, (2) evaluation results, (3) RAG + gated auto-reply, (4) dashboard polish, (5) Gmail, then Instagram.
+Priority if time runs short: (1) Phase 1 deployed end to end on Azure, (2) RAG + gated auto-reply, (3) dashboard + `gate_logs` analytics, (4) gate results table, (5) Gmail, then Instagram.
 
 Week 1 checklist:
 - [x] Labeled dataset in `data-pipeline/dataset.jsonl` (125 rows: intent, sentiment, FAQ match, expected route)
 - [x] Sample FAQ file `data-pipeline/faqs.json` (12 FAQs, demo salon)
 - [x] Simulator script `backend/simulator.py` (dry run with `-` as URL)
+- [x] Trained intent/sentiment classifiers (offline, 5-fold CV: 92.0% intent, 92.8% sentiment)
+- [x] Azure for Students activated (`az account show` works, state Enabled)
 - [ ] Cosmos DB schema agreed with developer (proposal in `docs/SCHEMA.md`)
-- [ ] Azure for Students activated + budget alert + resource group (developer action: college email, no card)
+- [ ] Budget alert + resource group created (needs developer OK, check allowed regions first)
 
 ## Frontend Plan (`dashboard/`, branch `frontend`)
 

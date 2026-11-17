@@ -4,7 +4,7 @@
 
 ## Current Phase
 
-Phase 1 — Ingest + Classify + Notify (in progress)
+Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus is Cloud first on Azure, ML minimal.
 
 ## What's Built
 
@@ -21,16 +21,16 @@ Phase 1 — Ingest + Classify + Notify (in progress)
 
 ## What's In Progress
 
-- Gemini zero-shot baseline for the trained-vs-API comparison: run `evaluate.py` in full (125 calls, limited by the ~20/day free tier), then re-run `train.py` so `metrics.json` includes it
-- Gate-confidence calibrator (second trained model): not started. Offline only until the developer approves it for the gate (rule 1)
-- Trained models are not wired into the live pipeline. The backend still classifies with the Gemini prompt
+- Azure setup: resource group and budget alert, waiting for developer OK
+- Trained models stay offline; the backend classifies with the Gemini prompt
+- Dropped for now (optional if time is left): Gemini zero-shot baseline run, gate-confidence calibrator, more labeled rows
 
 ## Decisions Made
 
 - Confidence threshold: starting at 0.85 (to be tuned via `gate_logs` data)
 - Initial channels: WhatsApp + Gmail (Instagram added in Phase 2)
 - Dashboard: React/Next.js (not Vue, not plain HTML)
-- Model training IS in scope (reversed the earlier API-only decision; the developer must show training to present the project). Plan: scikit-learn models trained locally in `data-pipeline/` on Gemini embeddings, (1) intent/sentiment classifier, (2) gate-confidence calibrator, both compared to the Gemini zero-shot baseline on a held-out split. Offline evaluation first; entering the live gate needs developer approval
+- **Focus shift (2026-11-17): Cloud first, ML minimal.** The trained intent/sentiment classifiers already built (`data-pipeline/train.py`) are the ML-training evidence. No calibrator, no dataset growth, no new models unless the developer asks. A trained model enters the live gate only with developer approval (rule 1)
 - **Cloud moved from GCP to Azure for Students (2026-10-27)**: no GCP billing available. The project PDF will be updated to match. Mapping: Container Apps (webhooks, classifier worker), Service Bus Standard (topic per channel), Azure Functions (gated send + dashboard API), Cosmos DB free tier (data + vector search + `gate_logs`), Static Web Apps (dashboard hosting)
 - Firebase kept only for Auth (Google sign-in) and FCM web push, on the free Spark plan. Firestore and BigQuery are no longer used
 - Dashboard polls the Functions API every 3-5 s instead of realtime listeners. SignalR is the upgrade path
@@ -56,16 +56,16 @@ Phase 1 — Ingest + Classify + Notify (in progress)
 
 ## Blockers
 
-- Azure for Students not activated yet (developer action: sign up with college email)
+- None. Azure for Students is active (`az account show` works, state Enabled). The portal shows $9,523 credit, currency unconfirmed (probably rupees; the standard credit is $100), so budget with $100 until checked
 
 ## Next Steps
 
-1. Developer: activate Azure for Students, create a resource group and a budget alert (Gemini key is already in `.env`)
+1. Developer: OK to create the resource group and budget alert (check allowed regions first). Confirm the credit currency in the portal
 2. Developer: approve or change the Cosmos DB schema in `docs/SCHEMA.md`
-3. Developer: reply "apply" to add the web widget, summary and one-call classification to PRD, ARCHITECTURE and CLAUDE.md
-4. Commit the Azure doc switch, the AI Studio key switch in `classifier.py`, and the training rule in CLAUDE.md on `backend` (training code is already committed)
-5. ML: run the Gemini baseline, then build the gate-confidence calibrator with a threshold sweep and false auto-reply rate
-6. Add ~15-20 labeled `other` and `positive` rows to lift the weakest classes
-7. Backend: gate function, tested against `data-pipeline/dataset.jsonl`
-8. Backend: Container Apps webhook receiver, Service Bus topic per channel, Cosmos DB containers per `docs/SCHEMA.md`, seed demo business and FAQs
-9. Frontend (branch `frontend`): scaffold `dashboard/`, Inbox and Conversation screens on mock data
+3. Create Cosmos DB (free tier) and its containers, seed the demo business and 12 FAQs
+4. Service Bus (Standard) with one topic per channel; confirm the cost fits the credit
+5. Container Apps: webhook receiver first, then the classifier worker (Gemini classify). Install Docker and Azure Functions Core Tools locally
+6. Azure Functions: gated send, dashboard API, gate function logging to `gate_logs`
+7. Frontend (branch `frontend`): scaffold `dashboard/` on mock data, then Static Web Apps, Firebase Auth and FCM
+8. ML minimal: embeddings + vector search FAQ match, Gemini reply, one gate results table on the labeled set
+9. Developer: reply "apply" for the web widget, summary and one-call classification (still pending)

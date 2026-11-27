@@ -25,8 +25,8 @@ def cv_report(X, y, folds=5):
     return accuracy_score(y, pred), f1_score(y, pred, average="macro"), classification_report(y, pred, zero_division=0)
 
 
-def load_embeddings(rows):
-    cache = HERE / "embeddings.npz"
+def load_embeddings(rows, dims=None):
+    cache = HERE / (f"embeddings{dims}.npz" if dims else "embeddings.npz")
     texts = [r["text"] for r in rows]
     if cache.exists():
         saved = np.load(cache, allow_pickle=False)
@@ -39,7 +39,7 @@ def load_embeddings(rows):
     for i in range(0, len(texts), 50):  # free tier: 100 embedded texts per minute
         if i:
             time.sleep(61)
-        vecs += embed(texts[i : i + 50])
+        vecs += embed(texts[i : i + 50], dims=dims)
     X = np.array(vecs)
     np.savez(cache, X=X, texts=np.array(texts))
     return X

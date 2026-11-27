@@ -35,13 +35,15 @@ AWS Free plan is the cloud, with a $0 budget: only the Free plan credits and alw
 
 ## Confidence Gate Logic
 
-Three conditions, evaluated in order. All three must pass for auto-reply to fire.
+Evaluated in order; the first match decides. Same rule as `gate()` in `backend/worker/app.py` and the labeled set (`data-pipeline/test_dataset.py`).
 
-| # | Condition | If it fails |
+| # | Condition | Route |
 |---|---|---|
-| 1 | Intent class = FAQ | → Dashboard queue |
-| 2 | Confidence score ≥ 0.85 | → Dashboard queue |
-| 3 | Sentiment ≠ negative | → FCM push notify |
+| 1 | Sentiment = negative | → FCM push notify (never auto-reply) |
+| 2 | Intent = FAQ and confidence ≥ 0.75 | → Auto-reply |
+| 3 | Anything else | → Dashboard queue |
+
+Threshold 0.75 was chosen on 2026-11-28 by `data-pipeline/sweep.py` (labeled set, live FAQ vectors): zero false auto-replies, 63% of expected auto-replies sent. The nearest false match scored 0.716, so 0.72 had no safety margin; 0.85 sent only 30%.
 
 Every evaluation (pass or fail) is logged to the DynamoDB `gate_logs` table with intent, confidence, sentiment, and channel.
 
@@ -54,7 +56,7 @@ Every evaluation (pass or fail) is logged to the DynamoDB `gate_logs` table with
 3. The webhook Lambda writes the message to DynamoDB and sends it to the `whatsapp` SQS queue.
 4. The worker Lambda (SQS trigger) classifies: intent = FAQ, sentiment = neutral.
 5. RAG embeds the query and compares it with the FAQ embeddings; top match has confidence 0.92.
-6. Gate: FAQ ✓, 0.92 ≥ 0.85 ✓, sentiment ≠ negative ✓ → pass.
+6. Gate: sentiment not negative, FAQ ✓, 0.92 ≥ 0.75 ✓ → auto-reply.
 7. Gemini generates a reply grounded in the matched FAQ.
 8. The gated send Lambda sends the reply via WhatsApp Cloud API; DynamoDB and `gate_logs` updated.
 
@@ -126,7 +128,7 @@ Every evaluation (pass or fail) is logged to the DynamoDB `gate_logs` table with
 - **No vector database** — shortcut: FAQ embeddings live on the FAQ items and the worker computes cosine similarity in memory. Fine for 12 FAQs; upgrade to OpenSearch, Aurora pgvector or S3 Vectors only if the FAQ set grows into the thousands (those are not free).
 - **Polling instead of realtime listeners** — the dashboard polls every 3–5 s, which is enough for the demo. API Gateway WebSocket is the upgrade path.
 - **Firebase kept for Auth and FCM only** — both are free on Spark without a card, and web push has no simpler AWS equivalent.
-- **Tunable confidence gate** — threshold lives in configuration, not code. Starts at 0.85 and is tuned from `gate_logs` data.
+- **Tunable confidence gate** — threshold lives in configuration, not code. Set to 0.75 from the threshold sweep; re-tune from `gate_logs` data.
 - **Gemini reply only after the gate passes** — messages routed to push or the dashboard never incur a reply-generation call, which controls cost and avoids generating replies that will never be sent.
 - **One LLM call site** — the provider stays behind one function, so Gemini can move to Amazon Bedrock later.
 - **$0 guard** — an AWS Budgets zero-spend budget alerts on any charge. The Free plan closes by itself after 6 months or when credits run out, so it cannot bill silently.

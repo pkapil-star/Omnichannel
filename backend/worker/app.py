@@ -12,7 +12,7 @@ import boto3
 from classifier import classify, embed
 
 ddb = boto3.client("dynamodb")
-THRESHOLD = float(os.environ.get("CONFIDENCE_THRESHOLD", "0.85"))
+THRESHOLD = float(os.environ.get("CONFIDENCE_THRESHOLD", "0.75"))
 _faqs = {}  # businessId -> [(faqId, vector)], cached per warm Lambda: reading all FAQs costs 7.5 RCU of the 5 provisioned
 _B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 

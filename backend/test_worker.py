@@ -13,7 +13,8 @@ import app  # noqa: E402
 rows = [json.loads(l) for l in (HERE.parent / "data-pipeline" / "dataset.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
 bad = [r for r in rows if app.gate(r["intent"], r["sent"], 0.9 if r["faq"] else 0.3) != r["route"]]
 assert not bad, bad[:3]
-assert app.gate("faq", "neutral", 0.85) == "auto_reply" and app.gate("faq", "neutral", 0.8499) == "queue"
+assert app.THRESHOLD == 0.75, app.THRESHOLD
+assert app.gate("faq", "neutral", 0.75) == "auto_reply" and app.gate("faq", "neutral", 0.7499) == "queue"
 assert app.gate("faq", "negative", 0.99) == "push", "negative must never auto-reply"
 
 assert abs(app.cosine([2, 0], [5, 0]) - 1) < 1e-9 and app.cosine([1, 0], [0, 1]) == 0 and app.cosine([0, 0], [1, 1]) == 0

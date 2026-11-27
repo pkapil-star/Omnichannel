@@ -47,7 +47,7 @@ Resources:
       Timeout: 90  # Gemini classify alone takes ~7-12 s and sometimes much longer; queue visibility (180 s) must stay above this
       Environment:
         Variables:
-          CONFIDENCE_THRESHOLD: "0.85"
+          CONFIDENCE_THRESHOLD: "0.75"  # from data-pipeline/sweep.py: zero false auto-replies on the labeled set
           GEMINI_KEY_PARAM: /omnichannel/gemini-api-key
       Policies:
         - Statement:

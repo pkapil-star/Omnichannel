@@ -28,7 +28,7 @@ Local service businesses (salons, parlours, repair shops, restaurants) — typic
 2. Intent classification (FAQ / booking / complaint / other) using NLP
 3. Sentiment scoring (positive / neutral / negative)
 4. RAG-based FAQ matching with confidence scoring (cosine similarity over FAQ embeddings stored in DynamoDB)
-5. Conditional auto-reply: only fires when intent = FAQ, confidence ≥ threshold (e.g. 0.85), sentiment ≠ negative
+5. Conditional auto-reply: only fires when intent = FAQ, confidence ≥ threshold (0.75, chosen by a threshold sweep), sentiment ≠ negative
 6. Push notification (FCM) for urgent/negative messages
 7. Owner dashboard: message queue, conversation history, reply-from-dashboard, analytics
 8. Gate-log analytics (DynamoDB `gate_logs`): message volume, auto-reply rate, top FAQs, channel breakdown

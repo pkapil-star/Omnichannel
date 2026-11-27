@@ -84,9 +84,10 @@ Week 1 checklist:
 - [x] Sample FAQ file `data-pipeline/faqs.json` (12 FAQs, demo salon)
 - [x] Simulator script `backend/simulator.py` (dry run with `-` as URL)
 - [x] Trained intent/sentiment classifiers (offline, 5-fold CV: 92.0% intent, 92.8% sentiment)
-- [ ] DynamoDB schema agreed with developer (proposal in `docs/SCHEMA.md`)
-- [ ] AWS account created on the Free plan (developer action; confirm whether a card is required)
-- [ ] Zero-spend budget and an IAM user/role for the CLI (needs developer OK)
+- [x] DynamoDB schema agreed; 5 tables created by `infra/create_tables.sh`, demo business seeded
+- [x] AWS account on the Free plan (needed a payment method: UPI AutoPay added)
+- [x] Zero-spend budget
+- [ ] IAM user for daily CLI work and MFA on root (CLI currently logs in as root via `aws login`)
 
 ## Frontend Plan (`dashboard/`, branch `frontend`)
 

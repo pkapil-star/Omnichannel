@@ -60,14 +60,14 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
 
 ## Blockers
 
-- AWS account not created yet (developer action). Whether a card is needed is unconfirmed
+- None. AWS services were blocked until a payment method was added (2026-11-27): the AWS India (AISPL) account had none, so sign-up was incomplete. UPI AutoPay (GooglePay) was added and all services opened. Free plan, so nothing is charged; never click "Upgrade plan"
 
 ## Next Steps
 
-1. Developer: create the AWS account on the Free plan, confirm whether a card is needed and the credit expiry
-2. Developer: OK to create the zero-spend budget and an IAM user for the CLI, then `aws configure`
-3. Developer: approve or change the DynamoDB schema in `docs/SCHEMA.md`
-4. Create the five DynamoDB tables (provisioned 5/5) and seed the demo business and 12 FAQ embeddings
+1. Done: AWS account on the Free plan ($100 credit; the console showed 182 days remaining on both 2026-11-17 and 2026-11-27, so the free-period clock has not started, another sign the account is not activated). Zero-spend budget `zero-spend` ($0.01/month, email alert) created. CLI login with `aws login` (root, temporary credentials); default region `ap-south-1`
+2. Done (2026-11-27): DynamoDB schema approved; `infra/create_tables.sh` created the 5 tables in `ap-south-1` (all ACTIVE, provisioned 5/5 each = 25/25). Demo business `demo-salon` ("Glow Salon (demo)") seeded with `ownerUid` and WhatsApp `phoneNumberId` set to "unset" until Firebase and Meta are set up. Credits now $120 (an onboarding task added $20)
+3. Seed the 12 FAQs with Gemini embeddings into `faqs` (`businessId = demo-salon`)
+4. Developer: add MFA to the root user and create an IAM user for daily CLI work
 5. SQS queue per channel (`whatsapp`, `simulator`) with a dead-letter queue
 6. Webhook Lambda behind API Gateway, then the worker Lambda (SQS trigger, Gemini classify, cosine match, gate, `gate_logs`). Install AWS CLI and SAM CLI locally
 7. Gated send Lambda and the dashboard API Lambda

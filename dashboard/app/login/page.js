@@ -288,7 +288,7 @@ export default function LoginPage() {
           {/* Footer Security Badging */}
           <div className="pt-2 text-center text-[11px] text-app-text-subtle flex items-center justify-center gap-1.5 font-medium">
             <ShieldCheck size={13} className="text-status-success" />
-            <span>Protected by Firebase Spark Auth & End-to-End Encryption</span>
+            <span>Secured with Firebase Authentication (owner account only)</span>
           </div>
         </div>
       </section>

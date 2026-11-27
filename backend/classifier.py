@@ -48,9 +48,10 @@ def _call(text):
 EMBED_MODEL = os.environ.get("GEMINI_EMBED_MODEL", "gemini-embedding-001")
 
 
-def embed(texts):
-    """List of strings -> list of vectors. Used for training features."""
-    r = _client().models.embed_content(model=EMBED_MODEL, contents=texts)
+def embed(texts, dims=None):
+    """List of strings -> list of vectors. dims=None keeps the model default (training features); FAQ matching uses 768."""
+    config = types.EmbedContentConfig(output_dimensionality=dims) if dims else None
+    r = _client().models.embed_content(model=EMBED_MODEL, contents=texts, config=config)
     return [e.values for e in r.embeddings]
 
 

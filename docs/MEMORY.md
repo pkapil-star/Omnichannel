@@ -66,7 +66,7 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
 
 1. Done: AWS account on the Free plan ($100 credit; the console showed 182 days remaining on both 2026-11-17 and 2026-11-27, so the free-period clock has not started, another sign the account is not activated). Zero-spend budget `zero-spend` ($0.01/month, email alert) created. CLI login with `aws login` (root, temporary credentials); default region `ap-south-1`
 2. Done (2026-11-27): DynamoDB schema approved; `infra/create_tables.sh` created the 5 tables in `ap-south-1` (all ACTIVE, provisioned 5/5 each = 25/25). Demo business `demo-salon` ("Glow Salon (demo)") seeded with `ownerUid` and WhatsApp `phoneNumberId` set to "unset" until Firebase and Meta are set up. Credits now $120 (an onboarding task added $20)
-3. Seed the 12 FAQs with Gemini embeddings into `faqs` (`businessId = demo-salon`)
+3. Done (2026-11-27): 12 FAQs seeded into `faqs` by `data-pipeline/seed_faqs.py` (question embeddings, 768 dims via `embed(texts, dims=768)`, written with the aws CLI, no boto3). Worker notes: the 768-dim vectors are not normalized (norm ~0.59), so use full cosine similarity; reading all 12 FAQs costs 7.5 RCU against 5 provisioned, so cache FAQs in Lambda memory instead of reading them per message (binary embeddings would be ~4x smaller but are a schema change)
 4. Developer: add MFA to the root user and create an IAM user for daily CLI work
 5. SQS queue per channel (`whatsapp`, `simulator`) with a dead-letter queue
 6. Webhook Lambda behind API Gateway, then the worker Lambda (SQS trigger, Gemini classify, cosine match, gate, `gate_logs`). Install AWS CLI and SAM CLI locally

@@ -1,0 +1,43 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Omnichannel support agent - webhook ingest (simulator channel). Tables and queues come from infra/*.sh.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    MemorySize: 128
+    Timeout: 10
+
+Resources:
+  WebhookFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/webhook/
+      Handler: app.handler
+      Environment:
+        Variables:
+          BUSINESS_ID: demo-salon
+          SIMULATOR_QUEUE_URL: !Sub https://sqs.${AWS::Region}.amazonaws.com/${AWS::AccountId}/simulator
+          # shortcut: plain SSM String (SecureString cannot feed Lambda env vars); move to a runtime SSM read before real customers
+          SIMULATOR_SECRET: "{{resolve:ssm:/omnichannel/simulator-secret}}"
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource:
+                - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/messages
+                - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/conversations
+            - Effect: Allow
+              Action: sqs:SendMessage
+              Resource: !Sub arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:simulator
+      Events:
+        Webhook:
+          Type: HttpApi
+          Properties:
+            Path: /webhook/{channel}
+            Method: POST
+
+Outputs:
+  SimulatorWebhookUrl:
+    Value: !Sub https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/webhook/simulator

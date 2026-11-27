@@ -1,7 +1,9 @@
 """Post fake channel messages from the labeled set to a webhook.
 Usage: python backend/simulator.py <webhook_url> [count=5]   (url "-" = print only)
+The deployed webhook needs SIMULATOR_SECRET in the environment (it is in .env).
 """
 import json
+import os
 import random
 import sys
 import urllib.request
@@ -17,5 +19,5 @@ for r in random.sample(rows, n):
     if url == "-":
         print(body.decode(), "->", r["route"])
         continue
-    req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
+    req = urllib.request.Request(url, body, {"Content-Type": "application/json", "X-Simulator-Secret": os.environ.get("SIMULATOR_SECRET", "")})
     print(urllib.request.urlopen(req).status, r["text"])

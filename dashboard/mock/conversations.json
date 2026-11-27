@@ -102,5 +102,57 @@
     "sentiment": "neutral",
     "confidence": 0.65,
     "resolved": false
+  },
+  {
+    "id": "conv_009",
+    "customerName": "Mira Kapoor (@mira_glam)",
+    "channel": "instagram",
+    "lastMessage": "Hey! Loved your reel on balayage. How much do you charge for it?",
+    "timestamp": "2026-11-20T12:30:00Z",
+    "unread": true,
+    "route": "auto",
+    "intent": "faq",
+    "sentiment": "positive",
+    "confidence": 0.93,
+    "resolved": false
+  },
+  {
+    "id": "conv_010",
+    "customerName": "Zaid Khan (@zaid_k)",
+    "channel": "instagram",
+    "lastMessage": "Sent a DM yesterday, still no reply? Need an appointment urgently.",
+    "timestamp": "2026-11-20T13:15:00Z",
+    "unread": true,
+    "route": "push",
+    "intent": "complaint",
+    "sentiment": "negative",
+    "confidence": 0.89,
+    "resolved": false
+  },
+  {
+    "id": "conv_011",
+    "customerName": "Rohan Deshmukh",
+    "channel": "sms",
+    "lastMessage": "Can you share the exact salon GPS location?",
+    "timestamp": "2026-11-20T13:45:00Z",
+    "unread": false,
+    "route": "auto",
+    "intent": "faq",
+    "sentiment": "neutral",
+    "confidence": 0.91,
+    "resolved": true
+  },
+  {
+    "id": "conv_012",
+    "customerName": "Kavita Rao",
+    "channel": "sms",
+    "lastMessage": "Website booking link wasn't loading, please confirm 5pm today.",
+    "timestamp": "2026-11-20T14:10:00Z",
+    "unread": true,
+    "route": "queue",
+    "intent": "booking",
+    "sentiment": "neutral",
+    "confidence": 0.74,
+    "resolved": false
   }
 ]

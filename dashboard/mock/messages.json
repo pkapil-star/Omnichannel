@@ -128,5 +128,69 @@
       "sentiment": "neutral",
       "confidence": 0.65
     }
+  ],
+  "conv_009": [
+    {
+      "id": "msg_009_1",
+      "conversationId": "conv_009",
+      "sender": "customer",
+      "text": "Hey! Loved your reel on balayage. How much do you charge for it?",
+      "timestamp": "2026-11-20T12:28:00Z",
+      "intent": "faq",
+      "sentiment": "positive",
+      "confidence": 0.93,
+      "faqMatch": "Hair Coloring"
+    },
+    {
+      "id": "msg_009_2",
+      "conversationId": "conv_009",
+      "sender": "auto",
+      "text": "Thanks so much Mira! Balayage starts from ₹2,499 depending on length and tone. DM us your current hair photo or walk in for a quick consultation!",
+      "timestamp": "2026-11-20T12:28:06Z"
+    }
+  ],
+  "conv_010": [
+    {
+      "id": "msg_010_1",
+      "conversationId": "conv_010",
+      "sender": "customer",
+      "text": "Sent a DM yesterday, still no reply? Need an appointment urgently.",
+      "timestamp": "2026-11-20T13:15:00Z",
+      "intent": "complaint",
+      "sentiment": "negative",
+      "confidence": 0.89
+    }
+  ],
+  "conv_011": [
+    {
+      "id": "msg_011_1",
+      "conversationId": "conv_011",
+      "sender": "customer",
+      "text": "Can you share the exact salon GPS location?",
+      "timestamp": "2026-11-20T13:42:00Z",
+      "intent": "faq",
+      "sentiment": "neutral",
+      "confidence": 0.91,
+      "faqMatch": "Location"
+    },
+    {
+      "id": "msg_011_2",
+      "conversationId": "conv_011",
+      "sender": "auto",
+      "text": "Here is our Google Maps pin: https://maps.google.com/?q=Salon+MG+Road+Indiranagar. See you soon!",
+      "timestamp": "2026-11-20T13:42:04Z"
+    }
+  ],
+  "conv_012": [
+    {
+      "id": "msg_012_1",
+      "conversationId": "conv_012",
+      "sender": "customer",
+      "text": "Website booking link wasn't loading, please confirm 5pm today.",
+      "timestamp": "2026-11-20T14:10:00Z",
+      "intent": "booking",
+      "sentiment": "neutral",
+      "confidence": 0.74
+    }
   ]
 }

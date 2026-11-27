@@ -17,7 +17,7 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
   - Intent: 92.0% accuracy, macro-F1 0.88 (weakest: `other` 0.74, 14 examples)
   - Sentiment: 92.8% accuracy, macro-F1 0.85 (negative 1.00, weakest: `positive` 0.61, 12 examples)
   - Free tier embeds 100 texts/minute, so `train.py` waits 61 s between batches of 50
-- Local Python venv `.venv/` (gitignored), deps in `backend/requirements.txt` (`google-genai`, `scikit-learn`)
+- Local Python venv `.venv/` (gitignored), deps: `backend/requirements.txt` (`google-genai`, packaged into the worker Lambda) and `data-pipeline/requirements.txt` (adds `scikit-learn` for training; install with `pip install -r data-pipeline/requirements.txt`)
 
 ## What's In Progress
 
@@ -70,7 +70,8 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
 4. Developer: add MFA to the root user and create an IAM user for daily CLI work
 5. Done (2026-11-27): `infra/create_queues.sh` created SQS queues `whatsapp` and `simulator` (visibility 180 s = 6x the planned 30 s worker timeout), each with a dead-letter queue (`*-dlq`, 14-day retention) after 3 failed receives. Verified with a send/receive/delete round trip
 6. Done (2026-11-28): webhook Lambda (`backend/webhook/app.py`, python3.12 arm64) behind an API Gateway HTTP API, deployed with SAM (`infra/template.yaml`, `infra/samconfig.toml`, stack `omnichannel`; run `sam deploy` from `infra/`, no `sam build` needed while it has no dependencies). Route `POST /webhook/{channel}`, only `simulator` so far, guarded by the `X-Simulator-Secret` header (secret in `.env` and SSM `/omnichannel/simulator-secret`, a plain String parameter). It writes `messages`, upserts `conversations` (`unread` is a number) and sends to the channel's SQS queue. Tested: 401 without secret, 404 for other channels, 3 simulator messages stored and queued. SAM CLI lives in `.venv` (`.venv/bin/sam`)
-7. Worker Lambda (SQS trigger on `simulator`): Gemini classify, cosine FAQ match (cache FAQs in memory), gate, `gate_logs`, route. Needs `google-genai` packaged, so `sam build` with python3.12 (no pip for 3.12 locally yet)
+7. Done (2026-11-28): worker Lambda (`backend/worker/app.py`, SQS trigger on `simulator`, batch 1, max concurrency 2, timeout 90 s) classifies with Gemini, embeds (768), matches FAQs by full cosine (FAQs cached in memory), runs the gate, writes `gate_logs`, and updates `messages` and `conversations.route`. Gate rule = `data-pipeline/test_dataset.py`: negative -> push, faq and confidence >= 0.85 -> auto_reply, else queue (`backend/test_worker.py` checks all 125 labeled rows). Built with `sam build` using `.venv312` (python3.12 + pip) first on PATH; functions are x86_64 so local wheels match. Gemini key is an SSM SecureString `/omnichannel/gemini-api-key`, read at cold start. `scikit-learn` moved to `data-pipeline/requirements.txt` so the worker package stays 39 MB. Gemini classify takes ~7-12 s per message, hence the 90 s timeout
+   - **Finding for the gate (rule 1, needs developer decision):** real FAQ questions scored below 0.85 ("working hours" 0.75, "facial packages and prices" 0.83), so both went to queue instead of auto_reply. The complaint correctly went to push. Options: a threshold sweep on the labeled set (the planned gate results table), or task-typed embeddings (RETRIEVAL_QUERY / RETRIEVAL_DOCUMENT). The threshold is not changed yet
 7. Gated send Lambda and the dashboard API Lambda
 8. Frontend (branch `frontend`): scaffold `dashboard/` on mock data, then S3 + CloudFront, Firebase Auth and FCM
 9. ML minimal: one gate results table on the labeled set

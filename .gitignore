@@ -8,3 +8,4 @@ package-lock.json
 .venv/
 data-pipeline/embeddings.npz
 .aws-sam/
+.venv312/

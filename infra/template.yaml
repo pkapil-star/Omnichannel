@@ -1,11 +1,11 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Omnichannel support agent - webhook ingest (simulator channel). Tables and queues come from infra/*.sh.
+Description: Omnichannel support agent - webhook ingest and worker (simulator channel). Tables and queues come from infra/*.sh.
 
 Globals:
   Function:
     Runtime: python3.12
-    Architectures: [arm64]
+    Architectures: [x86_64]  # sam build runs pip on this x86_64 machine, so packaged wheels (pydantic-core) are x86_64
     MemorySize: 128
     Timeout: 10
 
@@ -37,6 +37,42 @@ Resources:
           Properties:
             Path: /webhook/{channel}
             Method: POST
+
+  WorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: worker/app.handler
+      MemorySize: 256
+      Timeout: 90  # Gemini classify alone takes ~7-12 s and sometimes much longer; queue visibility (180 s) must stay above this
+      Environment:
+        Variables:
+          CONFIDENCE_THRESHOLD: "0.85"
+          GEMINI_KEY_PARAM: /omnichannel/gemini-api-key
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/faqs
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/gate_logs
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource:
+                - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/messages
+                - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/conversations
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/omnichannel/gemini-api-key
+      Events:
+        SimulatorQueue:
+          Type: SQS
+          Properties:
+            Queue: !Sub arn:aws:sqs:${AWS::Region}:${AWS::AccountId}:simulator
+            BatchSize: 1
+            ScalingConfig:
+              MaximumConcurrency: 2  # keeps Gemini free-tier calls slow and steady
 
 Outputs:
   SimulatorWebhookUrl:

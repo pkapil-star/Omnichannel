@@ -18,11 +18,23 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
   - Sentiment: 92.8% accuracy, macro-F1 0.85 (negative 1.00, weakest: `positive` 0.61, 12 examples)
   - Free tier embeds 100 texts/minute, so `train.py` waits 61 s between batches of 50
 - Local Python venv `.venv/` (gitignored), deps: `backend/requirements.txt` (`google-genai`, packaged into the worker Lambda) and `data-pipeline/requirements.txt` (adds `scikit-learn` for training; install with `pip install -r data-pipeline/requirements.txt`)
+- Root `package.json` with three.js, GSAP, framer-motion, lenis, motion (for landing page / 3D, not the dashboard)
+- **Frontend Dashboard Scaffolded, Redesigned & Verified (2026-11-27, branch: `frontend`)**:
+  - Full Next.js 14 App Router project in `dashboard/` with static export (`output: 'export'`)
+  - **Aesthetic Warm Palette**: Deep Espresso Brown (`#3B2418`), Warm Cream (`#F2E8DA` / `#FAF5EE`), Baby Blue highlights (`#8EC5FF`), and warm semantic tags
+  - **Platform-Dedicated Left Navigation**: Dedicated views for Unified Inbox, WhatsApp, Instagram, Gmail, and SMS with real-time unread counter pills
+  - **Dynamic 2-Pane Split Layout**:
+    1. **Inbox Pane (Left)**: Compact customer list with platform badges, route pills, search bar, and decision filter chips
+    2. **Active Thread (Right)**: Full conversation history, AI decision reasoning bar, interactive reply box (press Enter to send), and resolve toggle
+  - **Dynamic Login Experience** (`app/login/page.js`): Dual-panel login with editorial branding, Google sign-in simulation, password reveal, loading states, and secure Firebase badging
+  - **Analytics Screen** (`app/analytics/page.js`): Updated to the cream/brown/blue aesthetic with 6 stat cards, route donut chart, channel volume bar chart, and knowledge base hits chart
+  - Build passes cleanly with 19/19 static pages generated
 
 ## What's In Progress
 
-- AWS setup: create the account on the Free plan (developer action, card requirement unconfirmed), zero-spend budget, IAM user for the CLI
+- AWS: account, budget, tables, queues and the webhook, worker and send Lambdas are live. Left: IAM user and root MFA, dashboard API Lambda, FCM push
 - Trained models stay offline; the backend classifies with the Gemini prompt
+- Frontend Week 1 complete; ready for Week 2 (connecting Firebase Auth & live polling API)
 - Dropped for now (optional if time is left): Gemini zero-shot baseline run, gate-confidence calibrator, more labeled rows
 
 ## Decisions Made
@@ -46,12 +58,14 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
 - Auto-reply stays on, RAG-only: confident FAQ + non-negative sentiment gets a reply; complaints and negative sentiment only notify the owner. This extends the project PDF, which says the agent never sends replies. State this in the report and demo
 - Plan: 4 weeks, dashboard has Inbox and Conversation screens plus Analytics from `gate_logs` (Looker Studio dropped with BigQuery). Frontend prompt written, mock data from `data-pipeline/dataset.jsonl`
 - Pending developer OK ("apply"): web chat widget as the real channel instead of WhatsApp (avoids Meta approval delay), Gemini one-line owner summary on every message, one Gemini call for intent + sentiment + summary. Not yet in PRD/ARCHITECTURE
+- Chart library: TBD (recharts or CSS bars)
+- Chart library? -> **Decided: Recharts**.
+- FAQ editing screen — in scope for demo or skip? (Skip for now, keep demo focused on inbox/analytics).
 
 ## Open Questions
 
 - Should the trained intent/sentiment models replace the Gemini prompt in the live classifier (cheaper, no daily limit), or stay offline evidence only? Gate change, needs developer approval
 - Working-tree files were converted to CRLF by another tool, while the repo uses LF. Add a `.gitattributes` (`* text=auto eol=lf`) to stop the noise?
-
 - How to handle conversation truncation for long threads passed to Gemini?
 - Rate limit handling for WhatsApp Cloud API (429 → exponential backoff strategy?)
 - Does AWS signup need a card? Do the credits last 6 or 12 months? Sources disagreed (Brave AI summary vs AWS FAQ snippet); confirm on `aws.amazon.com/free`
@@ -74,6 +88,6 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
    - Real FAQ questions scored 0.75-0.83, under the old 0.85 threshold, so the threshold sweep was run and the developer set 0.75. False auto-replies near the boundary are FAQ-like questions with no FAQ ("Do you do nails?" -> kids 0.677). Task-typed embeddings (RETRIEVAL_QUERY / RETRIEVAL_DOCUMENT) remain an option
 8. Done (2026-11-28): gated send. On auto_reply the worker writes a grounded reply with `generate_reply()` (Gemini, FAQ answer only, temperature 0.2) and invokes the send Lambda asynchronously. `functions/send/app.py` (rule 4, the only sender) re-reads that message's `gate_logs` row and refuses anything that is not auto_reply for the same messageId; for `simulator` "sending" = storing the outbound message (`direction: out`, `sentBy: auto`) and updating the conversation preview. WhatsApp = one more entry in `SENDERS` calling the Cloud API. Live test: "How much does a facial cost?" (0.945) got "Our facials start at Rs 800 for a cleanup and go up to Rs 2,500 for a gold facial", matching the FAQ. Tests: `functions/test_send.py`, `backend/test_worker.py`
 9. Dashboard API Lambda (read conversations, messages, gate_logs for the dashboard; Firebase ID token check)
-8. Frontend (branch `frontend`): scaffold `dashboard/` on mock data, then S3 + CloudFront, Firebase Auth and FCM
+10. Done (2026-11-27, branch `frontend`, merged into `main` 2026-11-28): dashboard scaffolded on mock data (Next.js 14, Tailwind, Recharts; Inbox, Analytics, Login). Next: S3 + CloudFront, Firebase Auth, FCM, and swapping mock data for the dashboard API
 9. ML minimal: one gate results table on the labeled set
 10. Developer: reply "apply" for the web widget, summary and one-call classification (still pending)

@@ -1,0 +1,10 @@
+[
+  { "id": "gl_001", "conversationId": "conv_001", "intent": "faq",       "sentiment": "neutral",  "confidence": 0.92, "route": "auto",  "channel": "whatsapp", "timestamp": "2026-11-20T08:10:00Z" },
+  { "id": "gl_002", "conversationId": "conv_002", "intent": "complaint",  "sentiment": "negative", "confidence": 0.88, "route": "push",  "channel": "whatsapp", "timestamp": "2026-11-20T09:05:00Z" },
+  { "id": "gl_003", "conversationId": "conv_003", "intent": "faq",       "sentiment": "neutral",  "confidence": 0.41, "route": "queue", "channel": "gmail",    "timestamp": "2026-11-20T09:30:00Z" },
+  { "id": "gl_004", "conversationId": "conv_004", "intent": "booking",   "sentiment": "positive", "confidence": 0.78, "route": "queue", "channel": "whatsapp", "timestamp": "2026-11-20T10:00:00Z" },
+  { "id": "gl_005", "conversationId": "conv_005", "intent": "faq",       "sentiment": "neutral",  "confidence": 0.95, "route": "auto",  "channel": "gmail",    "timestamp": "2026-11-20T10:43:00Z" },
+  { "id": "gl_006", "conversationId": "conv_006", "intent": "complaint",  "sentiment": "negative", "confidence": 0.91, "route": "push",  "channel": "whatsapp", "timestamp": "2026-11-20T11:10:00Z" },
+  { "id": "gl_007", "conversationId": "conv_007", "intent": "faq",       "sentiment": "neutral",  "confidence": 0.87, "route": "auto",  "channel": "whatsapp", "timestamp": "2026-11-20T11:28:00Z" },
+  { "id": "gl_008", "conversationId": "conv_008", "intent": "booking",   "sentiment": "neutral",  "confidence": 0.65, "route": "queue", "channel": "gmail",    "timestamp": "2026-11-20T12:00:00Z" }
+]

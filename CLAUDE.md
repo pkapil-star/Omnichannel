@@ -52,7 +52,7 @@
 ```
 /backend        → Lambda handlers: webhook receiver, SQS classifier worker, shared gate/classify code
 /functions      → Lambda: gated outbound send, dashboard HTTP API
-/dashboard      → React/Next.js owner dashboard
+/dashboard      → React/Next.js owner dashboard (branch: frontend)
 /data-pipeline  → FAQ embedding/seeding scripts, trained classifier (`train.py`)
 /docs           → PRD, ARCHITECTURE, SCHEMA, MEMORY, WEEK1
 /infra          → AWS SAM template (`template.yaml`) and aws CLI scripts (main part of the cloud focus)
@@ -93,20 +93,44 @@ Week 1 checklist:
 
 Stack: Next.js (static export, `output: 'export'`) + Tailwind, Firebase web SDK (Auth, FCM only), hosted on S3 + CloudFront. Data comes from an API Gateway HTTP API backed by Lambda, polled every 3-5 s (no realtime listeners). No SSR, no server for the dashboard, so it stays free. Single owner login (Google sign-in, one allowed email); the API verifies the Firebase ID token. Firebase and API config only via `.env.local` (rule 3). Dashboard never calls a channel send API; owner replies go to the gated Lambda (rule 4).
 
-Screens (keep to three):
-1. **Inbox**: live message queue, filter by route (queue / push / auto-replied) and channel, unread badge.
-2. **Conversation**: thread, chips for intent, sentiment, confidence and gate route, reply box.
-3. **Analytics**: KPI cards (volume, auto-reply rate, per-channel split) plus gate-decision charts built from `gate_logs`.
+### Design Theme (Updated 2026-11-27)
 
-| Week | Frontend goal | Depends on backend |
+Warm luxury aesthetic based on espresso brown, warm cream, and baby blue:
+
+| Name | Hex | Role |
 |---|---|---|
-| 1 | Scaffold `dashboard/`, Tailwind, `.env.local.example`. Inbox + Conversation screens on mock data built from `data-pipeline/dataset.jsonl` | Nothing (mock data) |
-| 2 | Swap mock for polling the API. Google sign-in (Firebase Auth). FCM web push: service worker, save device token | DynamoDB schema agreed; messages carry intent, sentiment, confidence, route; read API |
-| 3 | Reply box wired to the gated Lambda. Gate badges and "auto-replied by AI" marker in threads. Deploy to S3 + CloudFront. KPI cards | Reply endpoint; FCM tokens stored on the business item |
-| 4 | Gate-log charts on Analytics screen, mobile-responsive pass, seeded demo data, screenshots for the report | `gate_logs` read API |
+| **Brown** | `#3B2418` | Primary navigation sidebar, active card outlines, owner chat bubbles |
+| **Cream** | `#F2E8DA` | Canvas background, soft warm feel |
+| **Cream Light** | `#FAF5EE` | Card panels, middle pane conversation cards |
+| **Baby Blue** | `#8EC5FF` | Accent highlights, unread counter pills, action buttons |
+
+Derived tokens:
+- `app-brown-dark: #29180F` (deep border contrast)
+- `app-cream-muted: #D4C2AA` (subtle dividers)
+- `app-blue-soft: #E6F1FE` (selected item background)
+- `app-text-main: #28170E` (deep readable espresso text)
+- `app-text-muted: #7A6458` (warm secondary text)
+
+### Layout & Screens
+
+1. **Inbox (`/inbox`)**: 2-pane split view. 
+   - Left Navigation: Channel options for Unified Inbox, WhatsApp, Instagram, Gmail, SMS with unread counters.
+   - Middle List: Search, route filters (Auto, Push, Queue), customer avatars, timestamps, and last message previews.
+   - Right Pane: Active thread viewer with AI Gate Decision explanation, message history, and live reply box.
+2. **Analytics (`/analytics`)**: Performance overview with 6 stat cards, decision route donut chart, channel volume bar chart, and FAQ knowledge base match frequency.
+3. **Login (`/login`)**: Dynamic dual-pane login screen featuring editorial branding on the left and interactive Google Workspace / Email sign-in on the right.
+
+### Frontend Weekly Plan
+
+| Week | Frontend goal | Depends on backend | Status |
+|---|---|---|---|
+| 1 | Scaffold `dashboard/`, Tailwind, `.env.local.example`. Inbox + Conversation screens on mock data built from `data-pipeline/dataset.jsonl` | Nothing (mock data) | **Completed** (Next.js 14, Tailwind v3, Recharts, 3 screens built & verified) |
+| 2 | Swap mock for polling the API. Google sign-in (Firebase Auth). FCM web push: service worker, save device token | DynamoDB schema agreed; messages carry intent, sentiment, confidence, route; read API | Next |
+| 3 | Reply box wired to the gated Lambda. Gate badges and "auto-replied by AI" marker in threads. Deploy to S3 + CloudFront. KPI cards | Reply endpoint; FCM tokens stored on the business item | Pending |
+| 4 | Gate-log charts on Analytics screen, mobile-responsive pass, seeded demo data, screenshots for the report | `gate_logs` read API | Pending |
 
 Rules for this track:
 - Frontend can start in Week 1 with no backend, using mock data. Mock shape must match the agreed DynamoDB schema, so agree the schema first.
 - Reply path: dashboard calls the gated Lambda over HTTPS (with Firebase ID token), not a database-triggered send.
-- Skip for demo: multi-user, settings pages, dark mode, i18n, SSR.
+- Skip for demo: multi-user, settings pages, dark mode toggle, i18n, SSR.
 - Run `lint` and `build` before every PR to `main` (rule 8).

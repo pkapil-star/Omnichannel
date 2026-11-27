@@ -1,0 +1,14 @@
+[
+  { "id": "faq_01", "question": "What are your opening hours?",          "answer": "We're open Mon–Sat 9am–8pm and Sunday 10am–6pm." },
+  { "id": "faq_02", "question": "Do you take walk-ins?",                 "answer": "Yes! Walk-ins are welcome, but appointments get priority." },
+  { "id": "faq_03", "question": "How much does a haircut cost?",          "answer": "Haircuts start at ₹299 for men and ₹499 for women." },
+  { "id": "faq_04", "question": "What is the price for a full facial?",  "answer": "Our full facial is ₹899 and includes cleansing, scrubbing, and a 20-min massage." },
+  { "id": "faq_05", "question": "Is there parking nearby?",              "answer": "Free street parking is available right outside, and a paid lot is 50m away on MG Road." },
+  { "id": "faq_06", "question": "Do you offer home service?",            "answer": "Home service is available within 5 km for bookings above ₹1500." },
+  { "id": "faq_07", "question": "How can I book an appointment?",        "answer": "WhatsApp us at this number or call +91-98765-43210." },
+  { "id": "faq_08", "question": "Do you use organic products?",          "answer": "Yes, we use Biotique and Forest Essentials for all facial and hair treatments." },
+  { "id": "faq_09", "question": "What payment methods do you accept?",   "answer": "We accept UPI, card, and cash." },
+  { "id": "faq_10", "question": "Can I cancel my appointment?",          "answer": "Yes, cancellations are free up to 2 hours before your slot." },
+  { "id": "faq_11", "question": "Do you offer student discounts?",       "answer": "Yes! Students get 15% off on weekdays with a valid ID." },
+  { "id": "faq_12", "question": "What is the WiFi password?",            "answer": "The guest WiFi password is Salon@2024." }
+]

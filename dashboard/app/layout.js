@@ -1,4 +1,5 @@
 import './globals.css';
+import AuthGuard from '../components/AuthGuard';
 
 export const metadata = {
   title: 'Omnichannel Dashboard',
@@ -8,7 +9,9 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <AuthGuard>{children}</AuthGuard>
+      </body>
     </html>
   );
 }

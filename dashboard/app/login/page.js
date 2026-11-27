@@ -17,11 +17,23 @@ import {
   Layers
 } from 'lucide-react';
 import { InstagramIcon } from '../../components/InstagramIcon';
+import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
+import { auth, configured, isOwner } from '../../lib/firebase';
+
+const BAD_LOGIN = ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email'];
+
+function loginError(err) {
+  if (err.message === 'not-owner') return 'This account is not allowed. Sign in with the owner email.';
+  if (BAD_LOGIN.includes(err.code)) return 'Wrong email or password.';
+  if (err.code === 'auth/too-many-requests') return 'Too many attempts. Please wait and try again.';
+  if (err.code === 'auth/popup-closed-by-user') return 'Google sign-in was closed.';
+  return 'Sign-in failed. Please try again.';
+}
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('owner@luxesalon.com');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -36,21 +48,33 @@ export default function LoginPage() {
       return;
     }
 
-    setLoading(true);
-    // Simulate instantaneous aesthetic auth with router transition
-    setTimeout(() => {
-      setLoading(false);
-      router.push('/inbox');
-    }, 900);
+    signIn(() => signInWithEmailAndPassword(auth, email.trim(), password));
   };
 
   const handleGoogleSignIn = () => {
-    setLoading(true);
     setError('');
-    setTimeout(() => {
+    signIn(() => signInWithPopup(auth, new GoogleAuthProvider()));
+  };
+
+  // Firebase checks the password; only the owner email may stay signed in.
+  const signIn = async (method) => {
+    if (!configured) {
+      setError('Login is not set up yet: fill in dashboard/.env.local with the Firebase config.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { user } = await method();
+      if (!isOwner(user)) {
+        await signOut(auth);
+        throw new Error('not-owner');
+      }
+      router.replace('/inbox');
+    } catch (err) {
+      setError(loginError(err));
+    } finally {
       setLoading(false);
-      router.push('/inbox');
-    }, 800);
+    }
   };
 
   return (

@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { signOut } from 'firebase/auth';
+import { auth } from '../lib/firebase';
 import { 
   Inbox, 
   BarChart2, 
@@ -14,6 +16,11 @@ import { InstagramIcon } from './InstagramIcon';
 import { motion } from 'framer-motion';
 
 export default function Sidebar({ activeChannel, onSelectChannel, channelCounts = {} }) {
+  const router = useRouter();
+  const handleSignOut = async () => {
+    if (auth) await signOut(auth);
+    router.replace('/login');
+  };
   const path = usePathname();
   const isInbox = path.startsWith('/inbox');
 
@@ -156,7 +163,7 @@ export default function Sidebar({ activeChannel, onSelectChannel, channelCounts 
               </div>
             </div>
 
-            <Link href="/login" title="Sign out / switch account">
+            <button type="button" onClick={handleSignOut} title="Sign out" aria-label="Sign out">
               <div className="p-1.5 rounded-lg text-app-cream-muted hover:text-app-blue hover:bg-app-brown-light transition-all cursor-pointer">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -164,7 +171,7 @@ export default function Sidebar({ activeChannel, onSelectChannel, channelCounts 
                   <line x1="21" y1="12" x2="9" y2="12" />
                 </svg>
               </div>
-            </Link>
+            </button>
           </div>
         </div>
       </aside>

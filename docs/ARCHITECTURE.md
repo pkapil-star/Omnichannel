@@ -27,7 +27,7 @@ AWS Free plan is the cloud, with a $0 budget: only the Free plan credits and alw
 | Outbound auto-reply — gated | Lambda → WhatsApp Cloud API / Instagram Graph API / Gmail API |
 | Owner notifications (urgent/low-confidence) | Firebase Cloud Messaging (web push) |
 | Owner login | Firebase Auth (Google sign-in, one allowed email); the API Lambdas verify the Firebase ID token. Cognito is the AWS-native alternative |
-| Owner dashboard | React/Next.js static export on S3 + CloudFront; polls an API Gateway + Lambda API every 3–5 s |
+| Owner dashboard | React/Next.js static export on Vercel (Hobby, free), auto-deployed from GitHub `main`; polls an API Gateway + Lambda API every 3–5 s |
 | Gate log & analytics | DynamoDB `gate_logs` table; KPIs and charts in the dashboard Analytics screen and the evaluation script |
 | Secrets and config | `.env` locally; Lambda environment variables from the template, secrets in SSM Parameter Store (standard parameters are free) |
 | Logs, IAM, cost guard | CloudWatch Logs, one IAM role per Lambda (least privilege), AWS Budgets zero-spend budget |
@@ -115,7 +115,7 @@ Every evaluation (pass or fail) is logged to the DynamoDB `gate_logs` table with
    │ Send Lambda│            ┌─────────────────────┐
    │ (gated     │            │ Owner dashboard     │
    │  send)     │◄───────────│ React/Next.js       │
-   └─────┬──────┘ owner reply│ (S3 + CloudFront)   │
+   └─────┬──────┘ owner reply│ (Vercel)            │
          ▼                   └─────────────────────┘
   WhatsApp Cloud API / Instagram Graph API / Gmail API
 ```
@@ -126,6 +126,7 @@ Every evaluation (pass or fail) is logged to the DynamoDB `gate_logs` table with
 - **SQS, one queue per channel** — decouples ingestion from processing so webhooks return fast; per-channel queues keep routing, retries and failure isolation separate. SQS is always free up to 1 million requests a month. A dead-letter queue per channel catches poison messages.
 - **DynamoDB** — JSON-like items map onto conversation threads and varied channel payloads, and the always-free tier covers it. Capacity is provisioned (5 RCU / 5 WCU per table, five tables = 25/25) because on-demand mode is not part of the always-free limit.
 - **No vector database** — shortcut: FAQ embeddings live on the FAQ items and the worker computes cosine similarity in memory. Fine for 12 FAQs; upgrade to OpenSearch, Aurora pgvector or S3 Vectors only if the FAQ set grows into the thousands (those are not free).
+- **Dashboard on Vercel, not S3 + CloudFront** — decided 2026-11-28. Vercel's free Hobby plan builds the Next.js app straight from the GitHub repo and redeploys on every push to `main`, with HTTPS and no extra AWS setup. A Cloudflare Pages attempt was dropped because the connector had no Pages/Workers permission. The backend stays on AWS; S3 + CloudFront remains a free-tier option if an all-AWS deployment is required.
 - **Polling instead of realtime listeners** — the dashboard polls every 3–5 s, which is enough for the demo. API Gateway WebSocket is the upgrade path.
 - **Firebase kept for Auth and FCM only** — both are free on Spark without a card, and web push has no simpler AWS equivalent.
 - **Tunable confidence gate** — threshold lives in configuration, not code. Set to 0.75 from the threshold sweep; re-tune from `gate_logs` data.

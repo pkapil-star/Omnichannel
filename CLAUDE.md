@@ -27,7 +27,7 @@
 
 8. **Test before PR** — Always run available tests and lint before pushing. If no test exists for a new feature, write at least one unit test for the critical path.
 
-9. **Dashboard and backend are separate** — Keep the React/Next.js dashboard (S3 + CloudFront) and the Lambda backend as separate services. Do not mix frontend code into backend folders.
+9. **Dashboard and backend are separate** — Keep the React/Next.js dashboard (Vercel) and the Lambda backend as separate services. Do not mix frontend code into backend folders.
 
 10. **Log everything to `gate_logs`** — Every gate decision (pass/fail, confidence score, intent, channel) must be logged to the DynamoDB `gate_logs` table. Never skip logging for a gate evaluation.
 
@@ -36,7 +36,7 @@
 12. **Update MEMORY.md only after major changes** — Major = new service/module, architecture or stack decision, schema change, gate change, phase completed. Skip for small edits, typos, minor fixes.
 
 13. **Cloud first, minimal ML** — The project is still graded in two subjects, but Cloud is the main deliverable and gets the time.
-    - Cloud (main): API Gateway, Lambda, SQS, DynamoDB, S3 + CloudFront, IAM roles, CloudWatch, SSM Parameter Store, FCM, AWS SAM deploy config, zero-spend budget.
+    - Cloud (main): API Gateway, Lambda, SQS, DynamoDB, IAM roles, CloudWatch, SSM Parameter Store, FCM, AWS SAM deploy config, zero-spend budget. Dashboard hosting: Vercel (Hobby, free), auto-deployed from GitHub `main`.
     - ML (minimal): Gemini intent/sentiment classification, embeddings + cosine-similarity FAQ matching, Gemini reply generation, the existing trained classifier with its CV metrics, and one simple gate results table on the labeled set.
     - Keep both subjects working end to end, but spend time on Cloud first. Flag ML gaps to the developer instead of expanding ML.
 
@@ -64,13 +64,13 @@ Goal: a deployed, demoable cloud system (main) plus a small piece of ML evidence
 
 Decided: AWS replaces Azure (2026-11-17). FAQ matching is cosine similarity over embeddings stored in DynamoDB (12 FAQs, computed inside Lambda, no vector database). Gemini via AI Studio API key, kept behind one function so the provider can change later. Dashboard polls an API Gateway + Lambda API (no realtime listeners).
 
-Cloud build order: AWS account on the Free plan + zero-spend budget + IAM → DynamoDB tables → SQS queue per channel → webhook Lambda behind API Gateway → classifier worker Lambda (SQS trigger) → gated send Lambda + dashboard API → S3 + CloudFront for the dashboard, Firebase Auth/FCM. Deploy with AWS SAM.
+Cloud build order: AWS account on the Free plan + zero-spend budget + IAM → DynamoDB tables → SQS queue per channel → webhook Lambda behind API Gateway → classifier worker Lambda (SQS trigger) → gated send Lambda + dashboard API → dashboard on Vercel, Firebase Auth/FCM. Backend deploys with AWS SAM.
 
 | Week | Goal | Cloud | ML | Branch |
 |---|---|---|---|---|
 | 1 | Foundation | AWS account (Free plan), zero-spend budget, DynamoDB schema (discuss first), simulator script | Labeled dataset (125 messages), sample FAQ file, trained classifier (done) | `backend` |
 | 2 | Phase 1 pipeline | API Gateway + webhook Lambda → SQS → worker Lambda → DynamoDB, FCM push, `gate_logs` | Gemini classify inside the worker (trained model stays offline) | `backend` |
-| 3 | Dashboard + Phase 2 | Dashboard on S3 + CloudFront, reply-from-dashboard | Embeddings, cosine-similarity match, confidence score, Gemini reply, gated send Lambda | `frontend` + `backend` |
+| 3 | Dashboard + Phase 2 | Dashboard on Vercel (done), reply-from-dashboard | Embeddings, cosine-similarity match, confidence score, Gemini reply, gated send Lambda | `frontend` + `backend` |
 | 4 | Prove it | Real WhatsApp hookup, Analytics screen from `gate_logs`, deploy check | Simple gate results table on the labeled set (route accuracy, false auto-reply count) | both |
 
 Week 4 also: slides, screen-recorded backup demo, short report.
@@ -91,7 +91,7 @@ Week 1 checklist:
 
 ## Frontend Plan (`dashboard/`, branch `frontend`)
 
-Stack: Next.js (static export, `output: 'export'`) + Tailwind, Firebase web SDK (Auth, FCM only), hosted on S3 + CloudFront. Data comes from an API Gateway HTTP API backed by Lambda, polled every 3-5 s (no realtime listeners). No SSR, no server for the dashboard, so it stays free. Single owner login (Google sign-in, one allowed email); the API verifies the Firebase ID token. Firebase and API config only via `.env.local` (rule 3). Dashboard never calls a channel send API; owner replies go to the gated Lambda (rule 4).
+Stack: Next.js (static export, `output: 'export'`) + Tailwind, Firebase web SDK (Auth, FCM only), hosted on Vercel (Hobby, free): project `omnidesk-dashboard`, https://omnidesk-dashboard.vercel.app, root directory `dashboard/`, auto-deploys on every push to `main`. Firebase values are Vercel env vars. Data comes from an API Gateway HTTP API backed by Lambda, polled every 3-5 s (no realtime listeners). No SSR, no server for the dashboard, so it stays free. Single owner login (Google sign-in, one allowed email); the API verifies the Firebase ID token. Firebase and API config only via `.env.local` (rule 3). Dashboard never calls a channel send API; owner replies go to the gated Lambda (rule 4).
 
 ### Design Theme (Updated 2026-11-27)
 
@@ -126,7 +126,7 @@ Derived tokens:
 |---|---|---|---|
 | 1 | Scaffold `dashboard/`, Tailwind, `.env.local.example`. Inbox + Conversation screens on mock data built from `data-pipeline/dataset.jsonl` | Nothing (mock data) | **Completed** (Next.js 14, Tailwind v3, Recharts, 3 screens built & verified) |
 | 2 | Swap mock for polling the API. Google sign-in (Firebase Auth). FCM web push: service worker, save device token | DynamoDB schema agreed; messages carry intent, sentiment, confidence, route; read API | Next |
-| 3 | Reply box wired to the gated Lambda. Gate badges and "auto-replied by AI" marker in threads. Deploy to S3 + CloudFront. KPI cards | Reply endpoint; FCM tokens stored on the business item | Pending |
+| 3 | Reply box wired to the gated Lambda. Gate badges and "auto-replied by AI" marker in threads. Deploy to Vercel (done 2026-11-28). KPI cards | Reply endpoint; FCM tokens stored on the business item | Pending |
 | 4 | Gate-log charts on Analytics screen, mobile-responsive pass, seeded demo data, screenshots for the report | `gate_logs` read API | Pending |
 
 Rules for this track:

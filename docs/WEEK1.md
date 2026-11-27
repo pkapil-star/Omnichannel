@@ -38,7 +38,7 @@ The Gemini zero-shot baseline for comparison is not run yet (free tier is about 
 
 ## Decisions
 
-- Cloud moved from GCP to Azure (no GCP billing), then to AWS on 2026-11-17 ($0 budget): API Gateway + Lambda, SQS, DynamoDB (data and `gate_logs`), S3 + CloudFront.
+- Cloud moved from GCP to Azure (no GCP billing), then to AWS on 2026-11-17 ($0 budget): API Gateway + Lambda, SQS, DynamoDB (data and `gate_logs`), S3 + CloudFront (dashboard hosting later moved to Vercel on 2026-11-28).
 - Firebase kept only for Auth and FCM push.
 - Model training stays minimal (updated 2026-11-17): the trained classifiers are offline evidence, no calibrator or dataset growth unless the developer asks. A trained model enters the gate only with developer approval.
 - Auto-reply is RAG-only: confident FAQ match and non-negative sentiment. Complaints only notify the owner.

@@ -1,5 +1,5 @@
 """Worker Lambda (SQS trigger): classify a message, match it to an FAQ, run the confidence gate, log the decision.
-Sending replies (gated send Lambda, rule 4) and FCM push come in later steps; this only decides and records the route.
+On auto_reply it writes a grounded Gemini reply and hands it to the gated send Lambda (rule 4). FCM push comes later.
 """
 import json
 import math
@@ -9,11 +9,13 @@ from datetime import datetime, timezone
 
 import boto3
 
-from classifier import classify, embed
+from classifier import classify, embed, generate_reply
 
 ddb = boto3.client("dynamodb")
+lam = boto3.client("lambda")
 THRESHOLD = float(os.environ.get("CONFIDENCE_THRESHOLD", "0.75"))
 _faqs = {}  # businessId -> [(faqId, vector)], cached per warm Lambda: reading all FAQs costs 7.5 RCU of the 5 provisioned
+_answers = {}  # (businessId, faqId) -> answer text, filled by the same query
 _B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 
@@ -44,6 +46,7 @@ def best_faq(business_id, vec):
         items = ddb.query(TableName="faqs", KeyConditionExpression="businessId = :b",
                           ExpressionAttributeValues={":b": {"S": business_id}})["Items"]
         _faqs[business_id] = [(i["id"]["S"], [float(n["N"]) for n in i["embedding"]["L"]]) for i in items]
+        _answers.update({(business_id, i["id"]["S"]): i["answer"]["S"] for i in items})
     return max(((fid, cosine(vec, v)) for fid, v in _faqs[business_id]), key=lambda p: p[1], default=(None, 0.0))
 
 
@@ -60,8 +63,9 @@ def handler(event, context):
         S, N = (lambda v: {"S": v}), (lambda v: {"N": str(round(v, 4))})  # noqa: E731
         faq = S(faq_id) if faq_id else {"NULL": True}
 
+        log_id = ulid()
         ddb.put_item(TableName="gate_logs", Item={  # rule 10: every decision is logged, pass or fail
-            "businessId": S(m["businessId"]), "id": S(ulid()), "conversationId": S(m["conversationId"]),
+            "businessId": S(m["businessId"]), "id": S(log_id), "conversationId": S(m["conversationId"]),
             "messageId": S(m["messageId"]), "channel": S(m["channel"]), "intent": S(intent),
             "sentiment": S(sentiment), "confidence": N(conf), "route": S(route), "ts": S(now)})
         ddb.update_item(
@@ -73,3 +77,7 @@ def handler(event, context):
             UpdateExpression="SET #r = :r", ExpressionAttributeNames={"#r": "route"}, ExpressionAttributeValues={":r": S(route)})
         print(json.dumps({"messageId": m["messageId"], "intent": intent, "sentiment": sentiment,
                           "faq": faq_id, "confidence": round(conf, 4), "route": route}))
+        if route == "auto_reply":  # the send Lambda re-checks this gate_logs row before sending (rule 4)
+            reply = generate_reply(m["text"], _answers[(m["businessId"], faq_id)])
+            lam.invoke(FunctionName=os.environ["SEND_FUNCTION_NAME"], InvocationType="Event", Payload=json.dumps(
+                {**{k: m[k] for k in ("businessId", "conversationId", "messageId", "channel")}, "gateLogId": log_id, "reply": reply}))

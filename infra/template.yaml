@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Omnichannel support agent - webhook ingest and worker (simulator channel). Tables and queues come from infra/*.sh.
+Description: Omnichannel support agent - webhook ingest, worker and gated send (simulator channel). Tables and queues come from infra/*.sh.
 
 Globals:
   Function:
@@ -49,6 +49,7 @@ Resources:
         Variables:
           CONFIDENCE_THRESHOLD: "0.75"  # from data-pipeline/sweep.py: zero false auto-replies on the labeled set
           GEMINI_KEY_PARAM: /omnichannel/gemini-api-key
+          SEND_FUNCTION_NAME: !Ref SendFunction
       Policies:
         - Statement:
             - Effect: Allow
@@ -65,6 +66,9 @@ Resources:
             - Effect: Allow
               Action: ssm:GetParameter
               Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/omnichannel/gemini-api-key
+            - Effect: Allow
+              Action: lambda:InvokeFunction
+              Resource: !GetAtt SendFunction.Arn
       Events:
         SimulatorQueue:
           Type: SQS
@@ -73,6 +77,23 @@ Resources:
             BatchSize: 1
             ScalingConfig:
               MaximumConcurrency: 2  # keeps Gemini free-tier calls slow and steady
+
+  SendFunction:  # rule 4: the only function allowed to send; re-checks gate_logs first
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../functions/send/
+      Handler: app.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/gate_logs
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/messages
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/conversations
 
 Outputs:
   SimulatorWebhookUrl:

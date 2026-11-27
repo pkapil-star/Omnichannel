@@ -1,4 +1,4 @@
-"""classify(text) -> (intent, sentiment) via Gemini (AI Studio key). Only Gemini call site: _call()."""
+"""Gemini (AI Studio key): classify(), embed(), generate_reply(). All calls go through _client(), so the provider can change in one place."""
 import functools
 import json
 import os
@@ -58,3 +58,20 @@ def embed(texts, dims=None):
 def classify(text):
     r = json.loads(_call(text).text)
     return r["intent"], r["sentiment"]
+
+
+REPLY_PROMPT = """You reply on behalf of a small local business to a customer message.
+Answer in one or two short, friendly sentences using only the facts in the FAQ answer below. Do not invent prices, times or offers.
+FAQ answer: {answer}
+Customer message: {text}
+Reply:"""
+
+
+def generate_reply(text, faq_answer):
+    """Grounded auto-reply: only called after the gate chose auto_reply (docs/ARCHITECTURE.md)."""
+    r = _client().models.generate_content(
+        model=MODEL,
+        contents=REPLY_PROMPT.format(answer=faq_answer, text=text),
+        config=types.GenerateContentConfig(temperature=0.2),
+    )
+    return r.text.strip()

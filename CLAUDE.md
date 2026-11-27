@@ -92,29 +92,32 @@ Week 1 checklist:
 
 Stack: Next.js (static export, `output: 'export'`) + Tailwind, Firebase web SDK (Auth, FCM only), hosted on S3 + CloudFront. Data comes from an API Gateway HTTP API backed by Lambda, polled every 3-5 s (no realtime listeners). No SSR, no server for the dashboard, so it stays free. Single owner login (Google sign-in, one allowed email); the API verifies the Firebase ID token. Firebase and API config only via `.env.local` (rule 3). Dashboard never calls a channel send API; owner replies go to the gated Lambda (rule 4).
 
-### Design Theme (decided 2026-11-20)
+### Design Theme (Updated 2026-11-27)
 
-Dark theme with three anchor colors:
+Warm luxury aesthetic based on espresso brown, warm cream, and baby blue:
 
 | Name | Hex | Role |
 |---|---|---|
-| **Gray (Main)** | `#2B2D31` | Primary background, sidebar, page base |
-| **Silver** | `#D9DADC` | Primary text color |
-| **Yellow** | `#FFC93C` | Accent, highlights, buttons, active nav, CTAs |
+| **Brown** | `#3B2418` | Primary navigation sidebar, active card outlines, owner chat bubbles |
+| **Cream** | `#F2E8DA` | Canvas background, soft warm feel |
+| **Cream Light** | `#FAF5EE` | Card panels, middle pane conversation cards |
+| **Baby Blue** | `#8EC5FF` | Accent highlights, unread counter pills, action buttons |
 
-Derived palette:
-- `bg-secondary: #1E1F22` (deeper areas), `bg-surface: #313338` (cards/panels), `bg-surface-hover: #3A3C41`, `bg-elevated: #404249`
-- `text-secondary: #949BA4`, `text-muted: #6D6F78`
-- `accent-hover: #FFD966`, `accent-muted: rgba(255,201,60,0.15)`
-- `border: #3F4147`
-- Semantic: `success: #23A55A` (auto-replied/positive), `warning: #F0B232` (queue/neutral), `danger: #F23F43` (push/negative), `info: #5865F2` (FAQ intent)
-- Font: Inter (Google Fonts)
+Derived tokens:
+- `app-brown-dark: #29180F` (deep border contrast)
+- `app-cream-muted: #D4C2AA` (subtle dividers)
+- `app-blue-soft: #E6F1FE` (selected item background)
+- `app-text-main: #28170E` (deep readable espresso text)
+- `app-text-muted: #7A6458` (warm secondary text)
 
-### Screens (keep to three)
+### Layout & Screens
 
-1. **Inbox**: live message queue, filter by route (queue / push / auto-replied) and channel, unread badge, search. Each card shows customer name, channel icon, timestamp, message preview, route/intent/sentiment/confidence chips.
-2. **Conversation**: thread (left = customer, right = owner/auto), classification chips under inbound messages, `Owner 👤` / `Auto 🤖` sender tags, reply box, resolve button.
-3. **Analytics**: 6 KPI cards (total messages, auto-reply rate, avg confidence, push alerts, in queue, resolved) + route distribution donut chart + channel breakdown bar chart + top FAQ matches bar chart. Time filter dropdown.
+1. **Inbox (`/inbox`)**: 2-pane split view. 
+   - Left Navigation: Channel options for Unified Inbox, WhatsApp, Instagram, Gmail, SMS with unread counters.
+   - Middle List: Search, route filters (Auto, Push, Queue), customer avatars, timestamps, and last message previews.
+   - Right Pane: Active thread viewer with AI Gate Decision explanation, message history, and live reply box.
+2. **Analytics (`/analytics`)**: Performance overview with 6 stat cards, decision route donut chart, channel volume bar chart, and FAQ knowledge base match frequency.
+3. **Login (`/login`)**: Dynamic dual-pane login screen featuring editorial branding on the left and interactive Google Workspace / Email sign-in on the right.
 
 ### Frontend Weekly Plan
 

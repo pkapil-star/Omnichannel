@@ -20,17 +20,16 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
 - Local Python venv `.venv/` (gitignored), deps in `backend/requirements.txt` (`google-genai`, `scikit-learn`)
 - DynamoDB table creation script `infra/create_tables.sh` (5 tables, provisioned 5/5 each)
 - Root `package.json` with three.js, GSAP, framer-motion, lenis, motion (for landing page / 3D, not the dashboard)
-- **Frontend Dashboard Scaffolded & Verified (2026-11-20, branch: `frontend`)**:
-  - Full Next.js 14 App Router project setup in `dashboard/` with static export (`output: 'export'`)
-  - Tailwind CSS configured with complete dark theme tokens (`#2B2D31`, `#D9DADC`, `#FFC93C`, and derived semantic shades)
-  - Responsive layout: desktop fixed sidebar (`components/Sidebar.js`) + mobile bottom tab bar
-  - Reusable chip components (`components/Chips.js`): Route, Intent, Sentiment, and Confidence bar
-  - Mock API hook (`hooks/useMockAPI.js`) serving mock data for conversations, messages, gate logs, and FAQs
-  - All 3 screens fully implemented and production-built (14/14 static pages generated):
-    1. **Inbox** (`app/inbox/page.js`): search, route and channel filtering, unread counts, animated cards
-    2. **Conversation** (`app/conversation/[id]/`): server wrapper with `generateStaticParams()` + client thread (`ConversationClient.js`), classification badges on inbound, `Auto 🤖` / `Owner 👤` outbound markers, interactive reply box, resolve state
-    3. **Analytics** (`app/analytics/page.js`): 6 KPI cards, route distribution donut chart, channel breakdown bar chart, top FAQ matches chart (using Recharts)
-  - Configured `.env.local.example` for future Firebase and API Gateway connections
+- **Frontend Dashboard Scaffolded, Redesigned & Verified (2026-11-27, branch: `frontend`)**:
+  - Full Next.js 14 App Router project in `dashboard/` with static export (`output: 'export'`)
+  - **Aesthetic Warm Palette**: Deep Espresso Brown (`#3B2418`), Warm Cream (`#F2E8DA` / `#FAF5EE`), Baby Blue highlights (`#8EC5FF`), and warm semantic tags
+  - **Platform-Dedicated Left Navigation**: Dedicated views for Unified Inbox, WhatsApp, Instagram, Gmail, and SMS with real-time unread counter pills
+  - **Dynamic 2-Pane Split Layout**:
+    1. **Inbox Pane (Left)**: Compact customer list with platform badges, route pills, search bar, and decision filter chips
+    2. **Active Thread (Right)**: Full conversation history, AI decision reasoning bar, interactive reply box (press Enter to send), and resolve toggle
+  - **Dynamic Login Experience** (`app/login/page.js`): Dual-panel login with editorial branding, Google sign-in simulation, password reveal, loading states, and secure Firebase badging
+  - **Analytics Screen** (`app/analytics/page.js`): Updated to the cream/brown/blue aesthetic with 6 stat cards, route donut chart, channel volume bar chart, and knowledge base hits chart
+  - Build passes cleanly with 19/19 static pages generated
 
 ## What's In Progress
 
@@ -60,50 +59,34 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
 - Plan: 4 weeks, dashboard has Inbox and Conversation screens plus Analytics from `gate_logs` (Looker Studio dropped with BigQuery). Frontend prompt written, mock data from `data-pipeline/dataset.jsonl`
 - Pending developer OK ("apply"): web chat widget as the real channel instead of WhatsApp (avoids Meta approval delay), Gemini one-line owner summary on every message, one Gemini call for intent + sentiment + summary. Not yet in PRD/ARCHITECTURE
 
-## Frontend Design Decisions (2026-11-20)
+## Frontend Design Decisions (Updated 2026-11-27)
 
-### Color Palette — Dark Theme
+### Color Palette — Warm Luxury Palette (Brown, Cream & Baby Blue)
 
-Three anchor colors chosen by the developer:
+Primary anchor colors:
 
 | Name | Hex | Role |
 |---|---|---|
-| **Gray (Main)** | `#2B2D31` | Primary background, sidebar, page base |
-| **Silver** | `#D9DADC` | Primary text color |
-| **Yellow** | `#FFC93C` | Accent, highlights, buttons, active states |
+| **Brown** | `#3B2418` | Deep rich espresso brown for navigation sidebar, active cards, text headers |
+| **Cream** | `#F2E8DA` | Canvas background, soft warm feel |
+| **Cream Light** | `#FAF5EE` | Card panels, chat container |
+| **Baby Blue** | `#8EC5FF` | Highlight accent, unread indicators, active tab selection |
 
-Derived shades:
+Derived tokens:
+- `app-brown-dark: #29180F` (borders & deepest contrast)
+- `app-cream-muted: #D4C2AA` (subtle dividers)
+- `app-blue-soft: #E6F1FE` (active selection tint)
+- `app-text-main: #28170E` (warm readable espresso text)
+- `app-text-muted: #7A6458` (soft cocoa metadata)
 
-| Token | Hex | Usage |
-|---|---|---|
-| `bg-primary` | `#2B2D31` | Page background, sidebar |
-| `bg-secondary` | `#1E1F22` | Deeper areas (sidebar active, header) |
-| `bg-surface` | `#313338` | Cards, panels, message bubbles |
-| `bg-surface-hover` | `#3A3C41` | Card hover states |
-| `bg-elevated` | `#404249` | Dropdowns, modals, tooltips |
-| `text-primary` | `#D9DADC` | Headings, body text |
-| `text-secondary` | `#949BA4` | Timestamps, labels, placeholders |
-| `text-muted` | `#6D6F78` | Disabled text |
-| `accent` | `#FFC93C` | Buttons, active nav, links |
-| `accent-hover` | `#FFD966` | Hover states for accent |
-| `accent-muted` | `rgba(255,201,60,0.15)` | Selected row bg, badge bg |
-| `border` | `#3F4147` | Dividers, card borders |
-| `success` | `#23A55A` | Auto-replied, positive sentiment |
-| `warning` | `#F0B232` | Queue route, neutral sentiment |
-| `danger` | `#F23F43` | Push/urgent, negative sentiment |
-| `info` | `#5865F2` | FAQ intent chip |
+### Layout & Navigation Architecture
 
-### Layout
-
-- Fixed sidebar + scrollable main content (SaaS inbox pattern)
-- Mobile (< 768px): sidebar collapses to bottom tab bar
-- Font: Inter (Google Fonts)
-
-### Three Screens
-
-1. **Inbox** — Conversation list with filter bar (route + channel), search, unread badges, route/intent/sentiment chips on each card
-2. **Conversation** — Message thread (left = customer, right = owner/auto), classification chips under inbound messages, `Owner 👤` / `Auto 🤖` tags on outbound, reply box + resolve button
-3. **Analytics** — 6 KPI cards (total messages, auto-reply rate, avg confidence, push alerts, in queue, resolved), route distribution donut, channel breakdown bar chart, top FAQ matches bar chart, time filter dropdown
+- **Dedicated Channel Tabs**: Left sidebar features distinct platform navigation (Unified Inbox, WhatsApp, Instagram, Gmail, SMS) with live unread badge counters.
+- **2-Pane Split View**:
+  - Left: Compact conversation list with search, route badges (Auto, Push, Queue), and customer snippets.
+  - Right: Dedicated thread viewer with AI gate decision inspection bar, chat bubbles (Customer vs Auto vs Owner), and quick reply input.
+- **Authentication**: Dedicated dual-pane Login Page (`/login`) with Google sign-in and email/password authentication.
+- **Performance**: Analytics dashboard (`/analytics`) with Recharts visual graphs.
 
 ### Tech Stack
 

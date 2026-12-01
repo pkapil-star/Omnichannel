@@ -26,7 +26,7 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
   - **Dynamic 2-Pane Split Layout**:
     1. **Inbox Pane (Left)**: Compact customer list with platform badges, route pills, search bar, and decision filter chips
     2. **Active Thread (Right)**: Full conversation history, AI decision reasoning bar, interactive reply box (press Enter to send), and resolve toggle
-  - **Dynamic Login Experience** (`app/login/page.js`): Dual-panel login with editorial branding, Google sign-in simulation, password reveal, loading states, and secure Firebase badging
+  - **Dynamic Login Experience** (`app/login/page.js`): Dual-panel login with real Firebase Auth (email/password and Google), owner email only; `components/AuthGuard.js` redirects everyone else to `/login`. The false "End-to-End Encryption" badge was replaced with "Secured with Firebase Authentication"
   - **Analytics Screen** (`app/analytics/page.js`): Updated to the cream/brown/blue aesthetic with 6 stat cards, route donut chart, channel volume bar chart, and knowledge base hits chart
   - Build passes cleanly with 19/19 static pages generated
 
@@ -34,7 +34,7 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
 
 - AWS: account, budget, tables, queues and the webhook, worker and send Lambdas are live. Left: IAM user and root MFA, dashboard API Lambda, FCM push
 - Trained models stay offline; the backend classifies with the Gemini prompt
-- Frontend Week 1 complete; ready for Week 2 (connecting Firebase Auth & live polling API)
+- Frontend: Firebase login and Vercel deploy done; next is swapping mock data for the dashboard API and FCM. Login needs the owner user in Firebase Authentication > Users (email/password) or Google sign-in with the owner email
 - Dropped for now (optional if time is left): Gemini zero-shot baseline run, gate-confidence calibrator, more labeled rows
 
 ## Decisions Made

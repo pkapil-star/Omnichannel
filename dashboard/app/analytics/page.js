@@ -21,13 +21,14 @@ function StatCard({ label, value, sub, icon: Icon, color = 'text-app-brown' }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
+      whileHover={{ y: -4, rotateX: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-app-cream-light border border-app-cream-muted/70 rounded-2xl p-4.5 flex flex-col justify-between shadow-sm hover:border-app-blue transition-all"
+      className="glass p-4 flex flex-col justify-between"
     >
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-semibold text-app-text-muted">{label}</span>
         {Icon && (
-          <div className="w-7 h-7 rounded-lg bg-app-cream flex items-center justify-center text-app-brown">
+          <div className="w-7 h-7 rounded-xl bg-white/70 flex items-center justify-center text-app-brown">
             <Icon size={14} />
           </div>
         )}
@@ -87,25 +88,25 @@ export default function AnalyticsPage() {
   const pieColors = ['#2E7D32', '#C62828', '#B26A00'];
 
   return (
-    <div className="flex h-screen w-screen bg-app-cream text-app-text-main overflow-hidden font-sans">
+    <div className="flex h-screen w-screen gap-3 text-app-text-main overflow-hidden font-sans">
       <Sidebar activeChannel="all" />
 
-      <main className="flex-1 h-screen overflow-y-auto bg-app-cream px-7 py-6 pb-20 md:pb-6">
+      <main className="flex-1 h-screen overflow-y-auto px-4 py-6 pb-20 md:pb-6">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6 pb-4 border-b border-app-cream-muted/60">
+        <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-app-blue flex items-center justify-center shadow-md shadow-app-blue/20">
               <BarChart2 size={18} className="text-app-brown" />
             </div>
             <div>
               <h1 className="text-base font-bold text-app-brown">Omnichannel Analytics</h1>
-              <p className="text-xs text-app-text-muted">Real-time gate performance across WhatsApp, Instagram, Gmail & SMS</p>
+              <p className="text-xs text-app-text-muted">Gate performance across WhatsApp, Instagram, Gmail & SMS</p>
             </div>
           </div>
         </div>
 
         {/* 6 Key Stat Cards */}
-        <section className="grid grid-cols-2 lg:grid-cols-6 gap-3.5 mb-6">
+        <section className="grid grid-cols-2 lg:grid-cols-6 gap-3.5 mb-6 [perspective:900px]">
           <StatCard label="Total Handled" value="13" sub="Across all platforms" icon={MessageSquare} />
           <StatCard label="Auto-reply Rate" value={`${autoRate}%`} sub={`${autoCount} inquiries`} icon={TrendingUp} color="text-status-success" />
           <StatCard label="Avg AI Score" value={`${Math.round(avgConf * 100)}%`} sub="Confidence threshold" icon={Sparkles} color="text-app-brown" />
@@ -117,7 +118,7 @@ export default function AnalyticsPage() {
         {/* Charts Grid */}
         <div className="grid md:grid-cols-2 gap-5 mb-5">
           {/* Donut Chart: Route Distribution */}
-          <div className="bg-app-cream-light border border-app-cream-muted/70 rounded-2xl p-5 shadow-sm">
+          <div className="glass p-5">
             <h2 className="text-xs font-bold text-app-brown uppercase tracking-wider mb-4">
               Decision Route Distribution
             </h2>
@@ -145,7 +146,7 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Bar Chart: Channel Volume */}
-          <div className="bg-app-cream-light border border-app-cream-muted/70 rounded-2xl p-5 shadow-sm">
+          <div className="glass p-5">
             <h2 className="text-xs font-bold text-app-brown uppercase tracking-wider mb-4">
               Channel Volume Breakdown
             </h2>
@@ -162,7 +163,7 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Top FAQ Matches Chart */}
-        <div className="bg-app-cream-light border border-app-cream-muted/70 rounded-2xl p-5 shadow-sm">
+        <div className="glass p-5">
           <h2 className="text-xs font-bold text-app-brown uppercase tracking-wider mb-3">
             Top Matched Knowledge Base Questions
           </h2>

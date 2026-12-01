@@ -12,16 +12,37 @@
   box-sizing: border-box;
 }
 
+/* Warm mesh backdrop: the glass panels blur these colour blobs, which gives the depth */
 body {
   background-color: #F2E8DA;
+  background-image:
+    radial-gradient(40rem 30rem at 8% 10%, rgba(142, 197, 255, 0.45), transparent 60%),
+    radial-gradient(36rem 28rem at 92% 18%, rgba(225, 48, 108, 0.14), transparent 60%),
+    radial-gradient(44rem 34rem at 70% 95%, rgba(37, 211, 102, 0.16), transparent 60%),
+    radial-gradient(38rem 30rem at 20% 90%, rgba(84, 54, 37, 0.22), transparent 60%);
+  background-attachment: fixed;
   color: #28170E;
   font-family: 'Inter', sans-serif;
   margin: 0;
   overflow: hidden;
 }
 
-/* Custom smooth luxury scrollbar */
+@layer components {
+  .glass {
+    @apply bg-white/45 backdrop-blur-xl border border-white/60 rounded-3xl;
+    box-shadow: 0 20px 50px -20px rgba(59, 36, 24, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+  .glass-dark {
+    @apply bg-app-brown/85 backdrop-blur-xl border border-white/10 rounded-3xl text-app-cream;
+    box-shadow: 0 24px 60px -20px rgba(41, 24, 15, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #F2E8DA; }
-::-webkit-scrollbar-thumb { background: #D4C2AA; border-radius: 9999px; }
-::-webkit-scrollbar-thumb:hover { background: #A89487; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(122, 100, 88, 0.3); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(122, 100, 88, 0.5); }

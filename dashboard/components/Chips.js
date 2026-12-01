@@ -1,4 +1,43 @@
 'use client';
+import { MessageCircle, Mail, Smartphone } from 'lucide-react';
+import { InstagramIcon } from './InstagramIcon';
+
+// One place for platform identity: colour, gradient and icon used by the sidebar, list and thread
+export const PLATFORMS = {
+  whatsapp:  { label: 'WhatsApp',  icon: MessageCircle, color: '#25D366', gradient: 'from-[#25D366] to-[#128C7E]' },
+  instagram: { label: 'Instagram', icon: InstagramIcon, color: '#E1306C', gradient: 'from-[#F58529] via-[#DD2A7B] to-[#8134AF]' },
+  gmail:     { label: 'Gmail',     icon: Mail,          color: '#EA4335', gradient: 'from-[#EA4335] to-[#FBBC05]' },
+  sms:       { label: 'SMS',       icon: Smartphone,    color: '#4A90E2', gradient: 'from-[#8EC5FF] to-[#4A90E2]' },
+};
+
+export function PlatformIcon({ channel, size = 12 }) {
+  const p = PLATFORMS[channel] || PLATFORMS.sms;
+  const Icon = p.icon;
+  return (
+    <span className={`inline-flex items-center justify-center rounded-full bg-gradient-to-br ${p.gradient} text-white shadow-md`}
+      style={{ width: size * 1.9, height: size * 1.9 }} title={p.label}>
+      <Icon size={size} />
+    </span>
+  );
+}
+
+// Initial in a platform-tinted ring, with the platform logo pinned to the corner
+export function PlatformAvatar({ name, channel, size = 'md' }) {
+  const p = PLATFORMS[channel] || PLATFORMS.sms;
+  const box = size === 'lg' ? 'w-12 h-12 text-base' : 'w-10 h-10 text-sm';
+  return (
+    <div className="relative flex-shrink-0">
+      <div className={`${box} rounded-2xl p-[2px] bg-gradient-to-br ${p.gradient} shadow-lg`}>
+        <div className="w-full h-full rounded-[14px] bg-app-cream-light flex items-center justify-center font-bold text-app-brown">
+          {name[0]}
+        </div>
+      </div>
+      <span className="absolute -bottom-1 -right-1 ring-2 ring-app-cream-light rounded-full">
+        <PlatformIcon channel={channel} size={size === 'lg' ? 10 : 8} />
+      </span>
+    </div>
+  );
+}
 
 const routeConfig = {
   auto:  { label: 'Auto 🤖',  className: 'bg-status-success-bg text-status-success border border-status-success/30' },

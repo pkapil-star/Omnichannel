@@ -1,16 +1,10 @@
 'use client';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Send, CheckCircle, Check, Sparkles, Inbox as InboxIcon, Bot, Bell, Clock } from 'lucide-react';
+import { Search, Send, CheckCircle, Check, Sparkles, Inbox as InboxIcon, Bot } from 'lucide-react';
 import Sidebar from '../../components/Sidebar';
-import { PLATFORMS, PlatformIcon, PlatformAvatar } from '../../components/Chips';
+import { PLATFORMS, ROUTES, PlatformIcon, PlatformAvatar } from '../../components/Chips';
 import { useMockAPI } from '../../hooks/useMockAPI';
-
-const ROUTES = {
-  auto:  { label: 'Auto-replied', icon: Bot,   cls: 'text-status-success bg-status-success-bg/80', why: 'FAQ match above the confidence threshold, Gemini answered' },
-  push:  { label: 'Urgent',       icon: Bell,  cls: 'text-status-danger bg-status-danger-bg/80',   why: 'Negative sentiment, owner was alerted' },
-  queue: { label: 'Needs you',    icon: Clock, cls: 'text-status-warning bg-status-warning-bg/80', why: 'Not confident enough to auto-reply, held for the owner' },
-};
 
 function RoutePill({ route, confidence }) {
   const r = ROUTES[route] || ROUTES.queue;

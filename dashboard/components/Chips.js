@@ -1,5 +1,5 @@
 'use client';
-import { MessageCircle, Mail, Smartphone } from 'lucide-react';
+import { MessageCircle, Mail, Smartphone, Bot, Bell, Clock } from 'lucide-react';
 import { InstagramIcon } from './InstagramIcon';
 
 // One place for platform identity: colour, gradient and icon used by the sidebar, list and thread
@@ -8,6 +8,13 @@ export const PLATFORMS = {
   instagram: { label: 'Instagram', icon: InstagramIcon, color: '#E1306C', gradient: 'from-[#F58529] via-[#DD2A7B] to-[#8134AF]' },
   gmail:     { label: 'Gmail',     icon: Mail,          color: '#EA4335', gradient: 'from-[#EA4335] to-[#FBBC05]' },
   sms:       { label: 'SMS',       icon: Smartphone,    color: '#4A90E2', gradient: 'from-[#8EC5FF] to-[#4A90E2]' },
+};
+
+// Gate routes, shared by the inbox pills and the analytics breakdown
+export const ROUTES = {
+  auto:  { label: 'Auto-replied', icon: Bot,   color: '#2E7D32', cls: 'text-status-success bg-status-success-bg/80', why: 'FAQ match above the confidence threshold, Gemini answered' },
+  push:  { label: 'Urgent',       icon: Bell,  color: '#C62828', cls: 'text-status-danger bg-status-danger-bg/80',   why: 'Negative sentiment, owner was alerted' },
+  queue: { label: 'Needs you',    icon: Clock, color: '#B26A00', cls: 'text-status-warning bg-status-warning-bg/80', why: 'Not confident enough to auto-reply, held for the owner' },
 };
 
 export function PlatformIcon({ channel, size = 12 }) {

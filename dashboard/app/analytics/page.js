@@ -1,181 +1,169 @@
 'use client';
 import { motion } from 'framer-motion';
-import { 
-  BarChart2, 
-  TrendingUp, 
-  CheckCircle, 
-  Clock, 
-  Bell, 
-  MessageSquare, 
-  Sparkles,
-  ArrowUpRight 
-} from 'lucide-react';
-import {
-  PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend
-} from 'recharts';
+import { MessageSquare, Gauge, CheckCircle, Sparkles } from 'lucide-react';
 import Sidebar from '../../components/Sidebar';
+import { PLATFORMS, ROUTES, PlatformIcon } from '../../components/Chips';
 import { useMockAPI } from '../../hooks/useMockAPI';
 
-function StatCard({ label, value, sub, icon: Icon, color = 'text-app-brown' }) {
+// shortcut: sample FAQ hit counts until the dashboard API serves gate_logs with the matched FAQ
+const TOP_FAQS = [
+  { faq: 'Sunday hours', hits: 14 },
+  { faq: 'Facial price', hits: 9 },
+  { faq: 'Parking', hits: 8 },
+  { faq: 'Balayage', hits: 7 },
+  { faq: 'Haircut price', hits: 6 },
+];
+
+const rise = (i) => ({ initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { delay: i * 0.06 } });
+
+function Bar({ pct, className, style, delay = 0 }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      whileHover={{ y: -4, rotateX: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="glass p-4 flex flex-col justify-between"
-    >
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-semibold text-app-text-muted">{label}</span>
-        {Icon && (
-          <div className="w-7 h-7 rounded-xl bg-white/70 flex items-center justify-center text-app-brown">
-            <Icon size={14} />
-          </div>
-        )}
-      </div>
-      <div>
-        <p className={`text-2xl font-bold tracking-tight ${color}`}>{value}</p>
-        {sub && <p className="text-[11px] text-app-text-subtle font-medium mt-1">{sub}</p>}
-      </div>
-    </motion.div>
+    <div className="h-2.5 rounded-full bg-app-brown/5 overflow-hidden">
+      <motion.div className={`h-full rounded-full ${className || ''}`} style={style}
+        initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.9, delay, ease: 'easeOut' }} />
+    </div>
   );
 }
 
-const CustomTooltip = ({ active, payload }) => {
-  if (active && payload?.length) {
-    return (
-      <div className="bg-app-brown text-app-cream-light rounded-xl px-3 py-2 text-xs shadow-xl border border-app-brown-light">
-        {payload.map((p, idx) => (
-          <div key={idx} className="flex items-center gap-2">
-            <span className="text-app-cream-muted">{p.name || p.dataKey}:</span>
-            <span className="font-bold text-app-blue">{p.value}</span>
-          </div>
-        ))}
-      </div>
-    );
-  }
-  return null;
-};
+function Ring({ pct }) {
+  const r = 52, c = 2 * Math.PI * r;
+  return (
+    <svg viewBox="0 0 120 120" className="w-36 h-36 -rotate-90" aria-hidden="true">
+      <defs>
+        <linearGradient id="ring" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0%" stopColor="#8EC5FF" /><stop offset="100%" stopColor="#25D366" />
+        </linearGradient>
+      </defs>
+      <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(59,36,24,0.08)" strokeWidth="12" />
+      <motion.circle cx="60" cy="60" r={r} fill="none" stroke="url(#ring)" strokeWidth="12" strokeLinecap="round"
+        strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - pct / 100) }}
+        transition={{ duration: 1.2, ease: 'easeOut' }} />
+    </svg>
+  );
+}
 
 export default function AnalyticsPage() {
   const api = useMockAPI();
-  const { total, autoCount, pushCount, queueCount, resolved, avgConf } = api.getAnalytics();
-  const logs = api.getGateLogs();
-
-  const routeData = [
-    { name: 'Auto-Replied', value: autoCount },
-    { name: 'Push Alerts',  value: pushCount },
-    { name: 'Queue Review', value: queueCount },
-  ];
-
-  const channelData = [
-    { channel: 'WhatsApp',  count: 6 },
-    { channel: 'Instagram', count: 2 },
-    { channel: 'Gmail',     count: 3 },
-    { channel: 'SMS',       count: 2 },
-  ];
-
-  const topFAQData = [
-    { faq: 'Sunday Hours', hits: 14 },
-    { faq: 'Facial Price', hits: 9 },
-    { faq: 'Parking Spot', hits: 8 },
-    { faq: 'Balayage Hair', hits: 7 },
-    { faq: 'Haircut Rate', hits: 6 },
-  ];
-
+  const { total, autoCount, pushCount, queueCount, avgConf } = api.getAnalytics();
+  const conversations = api.getConversations();
+  const resolved = conversations.filter(c => c.resolved).length;
   const autoRate = total ? Math.round((autoCount / total) * 100) : 0;
-  // Palette: Soft luxury tones
-  const pieColors = ['#2E7D32', '#C62828', '#B26A00'];
+  const routeCounts = { auto: autoCount, push: pushCount, queue: queueCount };
+
+  const channels = Object.keys(PLATFORMS).map(id => ({ id, count: conversations.filter(c => c.channel === id).length }));
+  const maxChannel = Math.max(1, ...channels.map(c => c.count));
+  const maxFaq = TOP_FAQS[0].hits;
+
+  const stats = [
+    { label: 'Conversations', value: conversations.length, icon: MessageSquare },
+    { label: 'Avg confidence', value: `${Math.round(avgConf * 100)}%`, icon: Gauge },
+    { label: 'Resolved', value: resolved, icon: CheckCircle },
+  ];
 
   return (
     <div className="flex h-screen w-screen gap-3 text-app-text-main overflow-hidden font-sans">
       <Sidebar activeChannel="all" />
 
-      <main className="flex-1 h-screen overflow-y-auto px-4 py-6 pb-20 md:pb-6">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-app-blue flex items-center justify-center shadow-md shadow-app-blue/20">
-              <BarChart2 size={18} className="text-app-brown" />
+      <main className="flex-1 h-screen overflow-y-auto px-4 md:pl-1 md:pr-4 py-4 pb-24 md:pb-4 space-y-4" style={{ perspective: 1200 }}>
+        <motion.header {...rise(0)} className="px-2 pt-2">
+          <h1 className="text-2xl font-bold tracking-tight text-app-brown">Performance</h1>
+          <p className="text-xs text-app-text-muted">How the AI gate handled your messages</p>
+        </motion.header>
+
+        {/* Hero: auto-reply ring + gate routes */}
+        <div className="grid lg:grid-cols-5 gap-4">
+          <motion.div {...rise(1)} whileHover={{ rotateY: -4, rotateX: 3 }}
+            className="lg:col-span-2 glass-dark p-6 flex items-center gap-6">
+            <div className="relative">
+              <Ring pct={autoRate} />
+              <div className="absolute inset-0 grid place-items-center">
+                <span className="text-3xl font-bold text-white">{autoRate}%</span>
+              </div>
             </div>
             <div>
-              <h1 className="text-base font-bold text-app-brown">Omnichannel Analytics</h1>
-              <p className="text-xs text-app-text-muted">Gate performance across WhatsApp, Instagram, Gmail & SMS</p>
+              <div className="flex items-center gap-1.5 text-app-blue text-xs font-semibold"><Sparkles size={13} /> Auto-reply rate</div>
+              <p className="text-white text-lg font-semibold mt-1 leading-snug">{autoCount} of {total} messages answered by AI</p>
+              <p className="text-app-cream/60 text-xs mt-2">Only confident FAQ matches are auto-replied</p>
             </div>
+          </motion.div>
+
+          <div className="lg:col-span-3 grid sm:grid-cols-3 gap-4">
+            {Object.entries(ROUTES).map(([id, r], i) => {
+              const Icon = r.icon;
+              const n = routeCounts[id];
+              return (
+                <motion.div key={id} {...rise(i + 2)} whileHover={{ y: -6, rotateX: 6 }} className="glass p-5 flex flex-col justify-between">
+                  <span className="w-10 h-10 rounded-2xl grid place-items-center text-white shadow-lg"
+                    style={{ background: `linear-gradient(135deg, ${r.color}cc, ${r.color})`, boxShadow: `0 10px 24px -8px ${r.color}` }}>
+                    <Icon size={18} />
+                  </span>
+                  <div className="mt-6">
+                    <p className="text-3xl font-bold text-app-brown">{n}</p>
+                    <p className="text-xs text-app-text-muted mb-3">{r.label}</p>
+                    <Bar pct={total ? (n / total) * 100 : 0} style={{ background: r.color }} delay={0.2 + i * 0.1} />
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
 
-        {/* 6 Key Stat Cards */}
-        <section className="grid grid-cols-2 lg:grid-cols-6 gap-3.5 mb-6 [perspective:900px]">
-          <StatCard label="Total Handled" value="13" sub="Across all platforms" icon={MessageSquare} />
-          <StatCard label="Auto-reply Rate" value={`${autoRate}%`} sub={`${autoCount} inquiries`} icon={TrendingUp} color="text-status-success" />
-          <StatCard label="Avg AI Score" value={`${Math.round(avgConf * 100)}%`} sub="Confidence threshold" icon={Sparkles} color="text-app-brown" />
-          <StatCard label="Push Alerts" value={pushCount} sub="Urgent complaints" icon={Bell} color="text-status-danger" />
-          <StatCard label="In Queue" value={queueCount} sub="Owner review" icon={Clock} color="text-status-warning" />
-          <StatCard label="Resolved" value="5" sub="Completed threads" icon={CheckCircle} color="text-status-success" />
-        </section>
-
-        {/* Charts Grid */}
-        <div className="grid md:grid-cols-2 gap-5 mb-5">
-          {/* Donut Chart: Route Distribution */}
-          <div className="glass p-5">
-            <h2 className="text-xs font-bold text-app-brown uppercase tracking-wider mb-4">
-              Decision Route Distribution
-            </h2>
-            <ResponsiveContainer width="100%" height={220}>
-              <PieChart>
-                <Pie
-                  data={routeData}
-                  cx="50%" cy="50%"
-                  innerRadius={65} outerRadius={90}
-                  paddingAngle={4}
-                  dataKey="value"
-                >
-                  {routeData.map((entry, index) => (
-                    <Cell key={index} fill={pieColors[index]} />
-                  ))}
-                </Pie>
-                <Tooltip content={<CustomTooltip />} />
-                <Legend
-                  iconType="circle"
-                  iconSize={8}
-                  formatter={val => <span className="text-xs text-app-text-muted font-medium">{val}</span>}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Bar Chart: Channel Volume */}
-          <div className="glass p-5">
-            <h2 className="text-xs font-bold text-app-brown uppercase tracking-wider mb-4">
-              Channel Volume Breakdown
-            </h2>
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={channelData} barSize={36}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5D6C2" vertical={false} />
-                <XAxis dataKey="channel" tick={{ fill: '#7A6458', fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: '#7A6458', fontSize: 11 }} axisLine={false} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="count" fill="#8EC5FF" radius={[6, 6, 0, 0]} name="Inquiries" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+        {/* Small stats */}
+        <div className="grid grid-cols-3 gap-4">
+          {stats.map((s, i) => {
+            const Icon = s.icon;
+            return (
+              <motion.div key={s.label} {...rise(i + 5)} whileHover={{ y: -4 }} className="glass px-5 py-4 flex items-center gap-3">
+                <span className="w-9 h-9 rounded-xl bg-white/70 grid place-items-center text-app-brown"><Icon size={16} /></span>
+                <div>
+                  <p className="text-xl font-bold text-app-brown leading-none">{s.value}</p>
+                  <p className="text-[11px] text-app-text-muted mt-1">{s.label}</p>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
 
-        {/* Top FAQ Matches Chart */}
-        <div className="glass p-5">
-          <h2 className="text-xs font-bold text-app-brown uppercase tracking-wider mb-3">
-            Top Matched Knowledge Base Questions
-          </h2>
-          <ResponsiveContainer width="100%" height={170}>
-            <BarChart data={topFAQData} layout="vertical" barSize={16}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E5D6C2" horizontal={false} />
-              <XAxis type="number" tick={{ fill: '#7A6458', fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis dataKey="faq" type="category" tick={{ fill: '#7A6458', fontSize: 11 }} axisLine={false} tickLine={false} width={110} />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar dataKey="hits" fill="#3B2418" radius={[0, 6, 6, 0]} name="Matches" />
-            </BarChart>
-          </ResponsiveContainer>
+        {/* Channels + FAQs */}
+        <div className="grid md:grid-cols-2 gap-4">
+          <motion.section {...rise(8)} className="glass p-6">
+            <h2 className="text-sm font-bold text-app-brown mb-5">Messages by platform</h2>
+            <div className="space-y-4">
+              {channels.map((ch, i) => {
+                const p = PLATFORMS[ch.id];
+                return (
+                  <motion.div key={ch.id} whileHover={{ x: 4 }} className="flex items-center gap-3">
+                    <PlatformIcon channel={ch.id} size={10} />
+                    <div className="flex-1">
+                      <div className="flex justify-between text-xs mb-1.5">
+                        <span className="font-semibold">{p.label}</span>
+                        <span className="text-app-text-muted">{ch.count}</span>
+                      </div>
+                      <Bar pct={(ch.count / maxChannel) * 100} className={`bg-gradient-to-r ${p.gradient}`} delay={0.3 + i * 0.1} />
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </motion.section>
+
+          <motion.section {...rise(9)} className="glass p-6">
+            <h2 className="text-sm font-bold text-app-brown mb-5">Most asked FAQs</h2>
+            <ol className="space-y-4">
+              {TOP_FAQS.map((f, i) => (
+                <motion.li key={f.faq} whileHover={{ x: 4 }} className="flex items-center gap-3">
+                  <span className="w-7 h-7 rounded-xl bg-app-brown text-white text-[11px] font-bold grid place-items-center shadow-md">{i + 1}</span>
+                  <div className="flex-1">
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className="font-semibold">{f.faq}</span>
+                      <span className="text-app-text-muted">{f.hits}</span>
+                    </div>
+                    <Bar pct={(f.hits / maxFaq) * 100} className="bg-gradient-to-r from-app-brown-light to-app-blue" delay={0.3 + i * 0.1} />
+                  </div>
+                </motion.li>
+              ))}
+            </ol>
+          </motion.section>
         </div>
       </main>
     </div>

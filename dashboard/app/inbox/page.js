@@ -3,8 +3,9 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Send, CheckCircle, Check, Sparkles, Inbox as InboxIcon, Bot } from 'lucide-react';
 import Sidebar from '../../components/Sidebar';
-import { PLATFORMS, ROUTES, PlatformIcon, PlatformAvatar } from '../../components/Chips';
-import { useMockAPI } from '../../hooks/useMockAPI';
+import { PLATFORMS, ROUTES, ROUTE_ORDER, PlatformIcon, PlatformAvatar } from '../../components/Chips';
+import { useConversations, useMessages } from '../../hooks/useData';
+import { apiConfigured } from '../../lib/api';
 
 function RoutePill({ route, confidence }) {
   const r = ROUTES[route] || ROUTES.queue;
@@ -21,12 +22,11 @@ function formatTime(ts) {
 }
 
 export default function InboxPage() {
-  const api = useMockAPI();
   const [selectedChannel, setSelectedChannel] = useState('all');
   const [search, setSearch] = useState('');
   const [routeFilter, setRouteFilter] = useState('');
 
-  const allConversations = api.getConversations();
+  const { conversations: allConversations, error, markRead, resolve } = useConversations();
 
   const channelCounts = useMemo(() => {
     const counts = { all: 0, whatsapp: 0, instagram: 0, gmail: 0, sms: 0 };
@@ -50,8 +50,9 @@ export default function InboxPage() {
     return list;
   }, [allConversations, selectedChannel, routeFilter, search]);
 
-  const [selectedId, setSelectedId] = useState(allConversations[0]?.id || 'conv_001');
-  const [threads, setThreads] = useState({});
+  const [selectedId, setSelectedId] = useState(allConversations[0]?.id || '');
+  const liveMessages = useMessages(selectedId);
+  const [localReplies, setLocalReplies] = useState({});  // mock mode only: live mode has no owner reply path yet
   const [replyInput, setReplyInput] = useState('');
   const [resolvedMap, setResolvedMap] = useState({});
   const messagesEndRef = useRef(null);
@@ -62,20 +63,18 @@ export default function InboxPage() {
     }
   }, [filteredConversations, selectedId]);
 
-  useEffect(() => {
-    if (selectedId && !threads[selectedId]) {
-      setThreads(prev => ({ ...prev, [selectedId]: api.getMessages(selectedId) }));
-    }
-  }, [selectedId, api, threads]);
+  const activeConv = allConversations.find(c => c.id === selectedId);
+  const activeMessages = [...liveMessages, ...(localReplies[selectedId] || [])];
+  const isResolved = selectedId ? (resolvedMap[selectedId] ?? activeConv?.resolved) : false;
+  const platform = PLATFORMS[activeConv?.channel] || PLATFORMS.sms;
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [threads, selectedId]);
+  }, [activeMessages.length, selectedId]);
 
-  const activeConv = allConversations.find(c => c.id === selectedId);
-  const activeMessages = selectedId ? (threads[selectedId] || api.getMessages(selectedId)) : [];
-  const isResolved = selectedId ? (resolvedMap[selectedId] ?? activeConv?.resolved) : false;
-  const platform = PLATFORMS[activeConv?.channel] || PLATFORMS.sms;
+  useEffect(() => {
+    if (activeConv?.unread) markRead(selectedId);
+  }, [selectedId, activeConv?.unread]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSend = () => {
     if (!replyInput.trim() || !selectedId) return;
@@ -86,12 +85,14 @@ export default function InboxPage() {
       text: replyInput.trim(),
       timestamp: new Date().toISOString(),
     };
-    setThreads(prev => ({ ...prev, [selectedId]: [...(prev[selectedId] || api.getMessages(selectedId)), newMsg] }));
+    setLocalReplies(prev => ({ ...prev, [selectedId]: [...(prev[selectedId] || []), newMsg] }));
     setReplyInput('');
   };
 
   const handleResolve = () => {
-    if (selectedId) setResolvedMap(prev => ({ ...prev, [selectedId]: true }));
+    if (!selectedId) return;
+    setResolvedMap(prev => ({ ...prev, [selectedId]: true }));
+    resolve(selectedId);
   };
 
   return (
@@ -107,6 +108,7 @@ export default function InboxPage() {
                 {selectedChannel === 'all' ? 'Inbox' : PLATFORMS[selectedChannel].label}
               </h1>
               <p className="text-[11px] text-app-text-muted">{filteredConversations.length} conversations</p>
+              {error && <p className="text-[11px] text-status-danger">Can&apos;t reach the server, retrying…</p>}
             </div>
             {channelCounts[selectedChannel] > 0 && (
               <span className="text-[11px] font-bold bg-app-brown text-white px-2.5 py-1 rounded-full shadow-md">
@@ -128,7 +130,7 @@ export default function InboxPage() {
 
           {/* Route filter: sliding pill */}
           <div className="flex p-1 rounded-2xl bg-app-brown/5 text-[11px] font-semibold">
-            {[{ id: '', label: 'All' }, ...Object.entries(ROUTES).map(([id, r]) => ({ id, label: r.label }))].map(f => (
+            {[{ id: '', label: 'All' }, ...ROUTE_ORDER.map((id) => ({ id, label: ROUTES[id].label }))].map(f => (
               <button key={f.id} onClick={() => setRouteFilter(f.id)}
                 className={`relative flex-1 py-1.5 rounded-xl transition-colors ${routeFilter === f.id ? 'text-app-brown' : 'text-app-text-muted hover:text-app-brown'}`}>
                 {routeFilter === f.id && (
@@ -226,6 +228,8 @@ export default function InboxPage() {
                     className={`flex flex-col ${isCustomer ? 'items-start' : 'items-end'}`}>
                     <div className="flex items-center gap-1.5 text-[10px] text-app-text-subtle mb-1 px-1">
                       {isAuto && <span className="flex items-center gap-1 font-semibold text-[#1A5AA0]"><Bot size={11} /> AI reply</span>}
+                      {msg.delivered === false && <span>sending…</span>}
+                      {msg.delivered === true && <span>✓ sent</span>}
                       {!isCustomer && !isAuto && <span className="font-semibold text-app-brown">You</span>}
                       <span>{formatTime(msg.timestamp)}</span>
                     </div>
@@ -261,12 +265,13 @@ export default function InboxPage() {
                       handleSend();
                     }
                   }}
-                  placeholder={`Reply on ${platform.label}…`}
+                  placeholder={apiConfigured ? 'AI answers FAQs automatically. Owner replies come later.' : `Reply on ${platform.label}…`}
+                  disabled={apiConfigured}
                   rows={1}
                   aria-label="Reply"
                   className="flex-1 bg-transparent text-[13px] placeholder:text-app-text-subtle focus:outline-none resize-none max-h-24 py-1"
                 />
-                <motion.button whileTap={{ scale: 0.9 }} onClick={handleSend} disabled={!replyInput.trim()}
+                <motion.button whileTap={{ scale: 0.9 }} onClick={handleSend} disabled={apiConfigured || !replyInput.trim()}
                   className="bg-app-brown text-white p-2.5 rounded-2xl disabled:opacity-30 disabled:cursor-not-allowed shadow-md" title="Send reply">
                   <Send size={14} />
                 </motion.button>

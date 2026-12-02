@@ -72,7 +72,9 @@ dashboard/
 │   ├── Sidebar.js           # dark glass nav (desktop) + bottom bar (mobile)
 │   ├── Chips.js             # PLATFORMS, ROUTES, PlatformIcon, PlatformAvatar (+ old chips)
 │   └── InstagramIcon.js     # inline SVG (lucide has no Instagram brand icon in this version)
-├── hooks/useMockAPI.js      # mock data access (swap for real API later)
+├── hooks/useData.js         # useConversations / useMessages / useGateLogs: polls the API, or mock/ when no API URL is set
+├── hooks/useMockAPI.js      # mock data (fallback for local dev)
+├── lib/api.js               # fetch with the owner's Firebase ID token, apiConfigured flag
 ├── lib/firebase.js          # Firebase init, OWNER_EMAIL, isOwner()
 ├── mock/                    # conversations.json, messages.json, gateLogs.json, faqs.json
 ├── next.config.js
@@ -430,9 +432,11 @@ Split screen, kept from the first design (the developer likes it):
 
 ---
 
-## 8. Data contract (mock now, API later)
+## 8. Data contract (real API, mock fallback)
 
-`hooks/useMockAPI.js` is the only data entry point. Replace its body with `fetch(NEXT_PUBLIC_API_BASE_URL + ...)` (with the Firebase ID token) and the screens stay the same.
+Pages read data only through `hooks/useData.js`. With `NEXT_PUBLIC_API_BASE_URL` set (the `ApiUrl` from `sam deploy`, no trailing slash) it polls the AWS API every 3-8 s, sending the Firebase ID token (`lib/api.js`); with it empty it reads `mock/`. Polling pauses while the tab is hidden.
+
+API routes (functions/api): `GET /api/conversations`, `GET /api/conversations/{id}/messages`, `GET /api/gate-logs`, `POST /api/conversations/{id}/read`, `POST /api/conversations/{id}/resolve`. The Lambda returns the same shapes as the mock files, plus `route: "pending"` while the worker is still deciding and `delivered` on outbound WhatsApp messages. In live mode the reply box is disabled (owner replies are not built) and the sample FAQ card on Analytics is hidden.
 
 ```js
 getConversations()        // sorted newest first
@@ -518,4 +522,4 @@ Workflow here: work on `frontend`, test, then fast-forward `main` and push.
 | `4a506ec` | Glass 3D redesign: mesh background, glass panels, platform-coloured avatars, cleaner thread |
 | `47bee10` | Analytics redesign: auto-reply ring, route cards, platform bars, top FAQs; numbers computed from data |
 
-Still to build: dashboard API polling (replace `useMockAPI`), owner reply through the gated send Lambda, FCM web push, working "Forgot?" password reset, mobile thread view.
+Still to build: owner reply through the gated send Lambda, FCM web push, working "Forgot?" password reset, mobile thread view.

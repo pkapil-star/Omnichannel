@@ -2,8 +2,9 @@
 import { motion } from 'framer-motion';
 import { MessageSquare, Gauge, CheckCircle, Sparkles } from 'lucide-react';
 import Sidebar from '../../components/Sidebar';
-import { PLATFORMS, ROUTES, PlatformIcon } from '../../components/Chips';
-import { useMockAPI } from '../../hooks/useMockAPI';
+import { PLATFORMS, ROUTES, ROUTE_ORDER, PlatformIcon } from '../../components/Chips';
+import { useConversations, useGateLogs } from '../../hooks/useData';
+import { apiConfigured } from '../../lib/api';
 
 // shortcut: sample FAQ hit counts until the dashboard API serves gate_logs with the matched FAQ
 const TOP_FAQS = [
@@ -43,9 +44,12 @@ function Ring({ pct }) {
 }
 
 export default function AnalyticsPage() {
-  const api = useMockAPI();
-  const { total, autoCount, pushCount, queueCount, avgConf } = api.getAnalytics();
-  const conversations = api.getConversations();
+  const { conversations } = useConversations();
+  const logs = useGateLogs();
+  const total = logs.length;
+  const count = (route) => logs.filter((l) => l.route === route).length;
+  const [autoCount, pushCount, queueCount] = ROUTE_ORDER.map(count);
+  const avgConf = total ? logs.reduce((s, l) => s + l.confidence, 0) / total : 0;
   const resolved = conversations.filter(c => c.resolved).length;
   const autoRate = total ? Math.round((autoCount / total) * 100) : 0;
   const routeCounts = { auto: autoCount, push: pushCount, queue: queueCount };
@@ -88,7 +92,8 @@ export default function AnalyticsPage() {
           </motion.div>
 
           <div className="lg:col-span-3 grid sm:grid-cols-3 gap-4">
-            {Object.entries(ROUTES).map(([id, r], i) => {
+            {ROUTE_ORDER.map((id, i) => {
+              const r = ROUTES[id];
               const Icon = r.icon;
               const n = routeCounts[id];
               return (
@@ -147,23 +152,25 @@ export default function AnalyticsPage() {
             </div>
           </motion.section>
 
-          <motion.section {...rise(9)} className="glass p-6">
-            <h2 className="text-sm font-bold text-app-brown mb-5">Most asked FAQs</h2>
-            <ol className="space-y-4">
-              {TOP_FAQS.map((f, i) => (
-                <motion.li key={f.faq} whileHover={{ x: 4 }} className="flex items-center gap-3">
-                  <span className="w-7 h-7 rounded-xl bg-app-brown text-white text-[11px] font-bold grid place-items-center shadow-md">{i + 1}</span>
-                  <div className="flex-1">
-                    <div className="flex justify-between text-xs mb-1.5">
-                      <span className="font-semibold">{f.faq}</span>
-                      <span className="text-app-text-muted">{f.hits}</span>
+          {!apiConfigured && (
+            <motion.section {...rise(9)} className="glass p-6">
+              <h2 className="text-sm font-bold text-app-brown mb-5">Most asked FAQs</h2>
+              <ol className="space-y-4">
+                {TOP_FAQS.map((f, i) => (
+                  <motion.li key={f.faq} whileHover={{ x: 4 }} className="flex items-center gap-3">
+                    <span className="w-7 h-7 rounded-xl bg-app-brown text-white text-[11px] font-bold grid place-items-center shadow-md">{i + 1}</span>
+                    <div className="flex-1">
+                      <div className="flex justify-between text-xs mb-1.5">
+                        <span className="font-semibold">{f.faq}</span>
+                        <span className="text-app-text-muted">{f.hits}</span>
+                      </div>
+                      <Bar pct={(f.hits / maxFaq) * 100} className="bg-gradient-to-r from-app-brown-light to-app-blue" delay={0.3 + i * 0.1} />
                     </div>
-                    <Bar pct={(f.hits / maxFaq) * 100} className="bg-gradient-to-r from-app-brown-light to-app-blue" delay={0.3 + i * 0.1} />
-                  </div>
-                </motion.li>
-              ))}
-            </ol>
-          </motion.section>
+                  </motion.li>
+                ))}
+              </ol>
+            </motion.section>
+          )}
         </div>
       </main>
     </div>

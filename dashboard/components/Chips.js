@@ -15,7 +15,9 @@ export const ROUTES = {
   auto:  { label: 'Auto-replied', icon: Bot,   color: '#2E7D32', cls: 'text-status-success bg-status-success-bg/80', why: 'FAQ match above the confidence threshold, Gemini answered' },
   push:  { label: 'Urgent',       icon: Bell,  color: '#C62828', cls: 'text-status-danger bg-status-danger-bg/80',   why: 'Negative sentiment, owner was alerted' },
   queue: { label: 'Needs you',    icon: Clock, color: '#B26A00', cls: 'text-status-warning bg-status-warning-bg/80', why: 'Not confident enough to auto-reply, held for the owner' },
+  pending: { label: 'Analysing', icon: Clock, color: '#7A6458', cls: 'text-app-text-muted bg-white/60', why: 'The AI is still deciding' },  // only while the worker has not decided yet
 };
+export const ROUTE_ORDER = ['auto', 'push', 'queue'];  // the routes the gate can choose; pending is not one of them
 
 export function PlatformIcon({ channel, size = 12 }) {
   const p = PLATFORMS[channel] || PLATFORMS.sms;

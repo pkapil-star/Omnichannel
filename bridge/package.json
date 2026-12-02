@@ -1,0 +1,19 @@
+{
+  "name": "omnidesk-whatsapp-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Laptop bridge: links the owner's WhatsApp to the AWS backend for the demo",
+  "scripts": {
+    "start": "node --env-file=.env index.js",
+    "test": "node test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.0.0",
+    "pino": "^10.4.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

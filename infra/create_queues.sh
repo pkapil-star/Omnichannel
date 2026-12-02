@@ -14,3 +14,8 @@ for ch in whatsapp simulator; do
   aws sqs create-queue --region "$REGION" --queue-name "$ch" --attributes "$attrs" --query QueueUrl --output text >/dev/null
   echo "$ch: ready (dead-letter queue $ch-dlq)"
 done
+
+# Outbound WhatsApp replies waiting for the laptop bridge (functions/bridge). 10-minute retention: a reply that old is stale, so it must not go out in a later demo.
+aws sqs create-queue --region "$REGION" --queue-name whatsapp-out \
+  --attributes MessageRetentionPeriod=600,VisibilityTimeout=60 --query QueueUrl --output text >/dev/null
+echo "whatsapp-out: ready (replies for the bridge)"

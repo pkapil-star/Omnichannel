@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 import boto3
 
 ddb = boto3.client("dynamodb")
+sqs = boto3.client("sqs")
 _B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 
@@ -19,17 +20,30 @@ def ulid():
     return "".join(_B32[(n >> s) & 31] for s in range(125, -1, -5))
 
 
-def _store_outbound(e, now):
-    """Simulator channel: there is no outside API, so sending = storing the outbound message for the dashboard."""
+def _store_outbound(e, now, delivered=None):
+    """Store the outbound message for the dashboard. delivered (bool) is set only for channels that deliver through the bridge."""
     msg_id = ulid()
-    ddb.put_item(TableName="messages", Item={
+    item = {
         "conversationId": {"S": e["conversationId"]}, "id": {"S": msg_id}, "businessId": {"S": e["businessId"]},
         "direction": {"S": "out"}, "text": {"S": e["reply"]}, "ts": {"S": now}, "channelMessageId": {"S": msg_id},
-        "sentBy": {"S": "auto"}})
+        "sentBy": {"S": "auto"}}
+    if delivered is not None:
+        item["delivered"] = {"BOOL": delivered}
+    ddb.put_item(TableName="messages", Item=item)
     return msg_id
 
 
-SENDERS = {"simulator": _store_outbound}  # WhatsApp: add a sender that calls the Cloud API with channels.whatsapp.phoneNumberId
+def _queue_whatsapp(e, now):
+    """WhatsApp: this Lambda cannot reach the owner's phone, so the approved reply waits in the whatsapp-out queue.
+    The laptop bridge fetches it through the bridge Lambda and marks it delivered."""
+    msg_id = _store_outbound(e, now, delivered=False)
+    sqs.send_message(QueueUrl=os.environ["WHATSAPP_OUT_QUEUE_URL"], MessageBody=json.dumps({
+        "conversationId": e["conversationId"], "messageId": msg_id,
+        "to": e["conversationId"].split(":", 1)[1], "text": e["reply"]}))
+    return msg_id
+
+
+SENDERS = {"simulator": _store_outbound, "whatsapp": _queue_whatsapp}
 
 
 def handler(event, context):

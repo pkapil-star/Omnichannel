@@ -41,7 +41,7 @@
     - Keep both subjects working end to end, but spend time on Cloud first. Flag ML gaps to the developer instead of expanding ML.
 
 14. **Branch workflow** — Three branches: `main`, `frontend`, `backend`. Dashboard work goes on `frontend`, backend/functions/data-pipeline work on `backend`. Merge to `main` via PR only after tests and lint pass. Never commit directly to `main`.
-    - One folder. `backend` touches only `backend/`, `functions/`, `data-pipeline/`, `infra/`, `docs/`. `frontend` touches only `dashboard/`. Branches never edit the same files, so merges to `main` do not conflict.
+    - One folder. `backend` touches only `backend/`, `functions/`, `bridge/`, `data-pipeline/`, `infra/`, `docs/`. `frontend` touches only `dashboard/`. Branches never edit the same files, so merges to `main` do not conflict.
     - Before every `git checkout`, commit (`git add -A && git commit -m "wip: ..."`). Never use `git stash` to switch branches.
     - Close or pause other tools (Antigravity etc.) before switching branches. Never run two agents on different branches in the same folder.
 
@@ -52,6 +52,7 @@
 ```
 /backend        → Lambda handlers: webhook receiver, SQS classifier worker, shared gate/classify code
 /functions      → Lambda: gated outbound send, dashboard HTTP API
+/bridge         → Node program on the owner's laptop: links their WhatsApp (QR, linked device) to the AWS webhook and delivers approved replies; demo on/off
 /dashboard      → React/Next.js owner dashboard (branch: frontend)
 /data-pipeline  → FAQ embedding/seeding scripts, trained classifier (`train.py`)
 /docs           → PRD, ARCHITECTURE, SCHEMA, MEMORY, WEEK1

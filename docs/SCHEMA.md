@@ -36,6 +36,7 @@ messages              partition key conversationId, sort key id
   text, ts, channelMessageId
   intent, sentiment, faqMatchId, confidence    inbound only
   sentBy: "auto" | "owner"                     outbound only
+  delivered: boolean                           outbound WhatsApp only: false until the laptop bridge sends it, then true
 
 gate_logs             partition key businessId, sort key id
   id, businessId, conversationId, messageId, channel

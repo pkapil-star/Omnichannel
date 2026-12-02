@@ -9,3 +9,7 @@ package-lock.json
 data-pipeline/embeddings*.npz
 .aws-sam/
 .venv312/
+!bridge/package.json
+!bridge/package-lock.json
+bridge/auth/
+bridge/.env

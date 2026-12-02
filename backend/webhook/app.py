@@ -1,5 +1,5 @@
 """Webhook Lambda: validate an incoming channel message, store it in DynamoDB, queue it for the worker.
-Only the simulator channel exists so far; WhatsApp signature checks come with the Meta setup.
+Channels: simulator (script) and whatsapp (the laptop bridge in bridge/). Both authenticate with the shared X-Simulator-Secret header.
 """
 import base64
 import hmac
@@ -13,7 +13,7 @@ import boto3
 ddb = boto3.client("dynamodb")
 sqs = boto3.client("sqs")
 BUSINESS_ID = os.environ.get("BUSINESS_ID", "demo-salon")
-QUEUES = {"simulator": os.environ.get("SIMULATOR_QUEUE_URL")}
+QUEUES = {"simulator": os.environ.get("SIMULATOR_QUEUE_URL"), "whatsapp": os.environ.get("WHATSAPP_QUEUE_URL")}
 _B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 

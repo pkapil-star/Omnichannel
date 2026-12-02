@@ -6,7 +6,7 @@
 
 - Unifies WhatsApp, Instagram, and Gmail messages for small local businesses into one owner dashboard on AWS (Free plan, $0 budget). Firebase is used only for owner login (Auth) and web push (FCM).
 - Classifies intent and sentiment, scores FAQ-match confidence (cosine similarity over FAQ embeddings stored in DynamoDB), and routes via a 3-branch gate: auto-reply (Gemini), FCM push, or dashboard queue.
-- **Focus: Cloud first, ML minimal.** The AWS deployment is the main deliverable. ML is kept to the minimum: Gemini (AI Studio key) for classification, embeddings and replies, plus the one small trained intent/sentiment classifier already built in `data-pipeline/` as ML evidence. See `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/MEMORY.md`.
+- **Focus: Cloud first, ML minimal.** The AWS deployment is the main deliverable. ML is kept to the minimum: Gemini (AI Studio key) for classification, embeddings and replies, plus the one small trained intent/sentiment classifier already built in `data-pipeline/` as ML evidence. See `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/MEMORY.md`, and `docs/RUNBOOK.md` (how to run, deploy and demo; read it before running or deploying anything).
 - **Cost rule: $0.** Use only the AWS Free plan and always-free services. Never create a resource outside the free limits without asking the developer. Cloud history: GCP, then Azure, now AWS (decided 2026-11-17).
 
 ## Rules
@@ -47,6 +47,8 @@
 
 15. **No Claude attribution** — Never add `Co-Authored-By: Claude` or "Generated with Claude Code" lines to commits or PRs.
 
+16. **WhatsApp bridge safety** — `bridge/` starts with demo mode OFF; never turn it on, run it, or deploy changes that touch what it sends without the developer asking. Never commit `bridge/auth/` or `bridge/.env` (full WhatsApp account access; the repo is public). The bridge only delivers what the gated send Lambda queued; it must never decide or send on its own (rule 4).
+
 ## Folder Structure (expected)
 
 ```
@@ -55,13 +57,13 @@
 /bridge         → Node program on the owner's laptop: links their WhatsApp (QR, linked device) to the AWS webhook and delivers approved replies; demo on/off
 /dashboard      → React/Next.js owner dashboard (branch: frontend)
 /data-pipeline  → FAQ embedding/seeding scripts, trained classifier (`train.py`)
-/docs           → PRD, ARCHITECTURE, SCHEMA, MEMORY, WEEK1
+/docs           → PRD, ARCHITECTURE, SCHEMA, MEMORY, WEEK1, RUNBOOK
 /infra          → AWS SAM template (`template.yaml`) and aws CLI scripts (main part of the cloud focus)
 ```
 
 ## 4-Week Plan (demo for professors)
 
-Goal: a deployed, demoable cloud system (main) plus a small piece of ML evidence. $0: AWS Free plan and always-free services, Gemini AI Studio key, Firebase Spark. Channels: WhatsApp (Meta test number) + simulator script. Instagram and Gmail are future work unless time remains.
+Goal: a deployed, demoable cloud system (main) plus a small piece of ML evidence. $0: AWS Free plan and always-free services, Gemini AI Studio key, Firebase Spark. Channels: WhatsApp through the laptop bridge in `bridge/` (the developer's own number linked like WhatsApp Web, demo only) + simulator script. Instagram and Gmail are future work unless time remains.
 
 Decided: AWS replaces Azure (2026-11-17). FAQ matching is cosine similarity over embeddings stored in DynamoDB (12 FAQs, computed inside Lambda, no vector database). Gemini via AI Studio API key, kept behind one function so the provider can change later. Dashboard polls an API Gateway + Lambda API (no realtime listeners).
 
@@ -94,7 +96,7 @@ Week 1 checklist:
 
 Stack: Next.js (static export, `output: 'export'`) + Tailwind, Firebase web SDK (Auth, FCM only), hosted on Vercel (Hobby, free): project `omnidesk-dashboard`, https://omnidesk-dashboard.vercel.app, root directory `dashboard/`, auto-deploys on every push to `main`. Firebase values are Vercel env vars. Data comes from an API Gateway HTTP API backed by Lambda, polled every 3-5 s (no realtime listeners). No SSR, no server for the dashboard, so it stays free. Single owner login (Google sign-in, one allowed email); the API verifies the Firebase ID token. Firebase and API config only via `.env.local` (rule 3). Dashboard never calls a channel send API; owner replies go to the gated Lambda (rule 4).
 
-### Design Theme (Updated 2026-11-27)
+### Design Theme (Updated 2026-12-01: glass / 3D look on the same palette; full rebuild guide in `dashboard/FRONTEND_GUIDE.md`)
 
 Warm luxury aesthetic based on espresso brown, warm cream, and baby blue:
 
@@ -114,21 +116,18 @@ Derived tokens:
 
 ### Layout & Screens
 
-1. **Inbox (`/inbox`)**: 2-pane split view. 
-   - Left Navigation: Channel options for Unified Inbox, WhatsApp, Instagram, Gmail, SMS with unread counters.
-   - Middle List: Search, route filters (Auto, Push, Queue), customer avatars, timestamps, and last message previews.
-   - Right Pane: Active thread viewer with AI Gate Decision explanation, message history, and live reply box.
-2. **Analytics (`/analytics`)**: Performance overview with 6 stat cards, decision route donut chart, channel volume bar chart, and FAQ knowledge base match frequency.
-3. **Login (`/login`)**: Dynamic dual-pane login screen featuring editorial branding on the left and interactive Google Workspace / Email sign-in on the right.
+1. **Inbox (`/inbox`)**: dark glass sidebar (Inbox, Performance, platforms with unread counts), a conversation list (search, sliding route filter All / Auto-replied / Urgent / Needs you, platform-coloured avatars with "via WhatsApp" labels) and a thread pane (route pill with confidence, AI vs owner bubbles, delivered marker). Reply box is disabled in live mode (no owner reply path yet).
+2. **Analytics (`/analytics`)**: auto-reply ring, route cards, messages per platform, computed from `gate_logs`.
+3. **Login (`/login`)**: dual-pane screen, Firebase email/password or Google, owner email only. `/` redirects to `/login`; login lasts only for the open tab.
 
 ### Frontend Weekly Plan
 
 | Week | Frontend goal | Depends on backend | Status |
 |---|---|---|---|
 | 1 | Scaffold `dashboard/`, Tailwind, `.env.local.example`. Inbox + Conversation screens on mock data built from `data-pipeline/dataset.jsonl` | Nothing (mock data) | **Completed** (Next.js 14, Tailwind v3, Recharts, 3 screens built & verified) |
-| 2 | Swap mock for polling the API. Google sign-in (Firebase Auth). FCM web push: service worker, save device token | DynamoDB schema agreed; messages carry intent, sentiment, confidence, route; read API | Sign-in done (Firebase Auth, owner-only guard); API polling and FCM next |
-| 3 | Reply box wired to the gated Lambda. Gate badges and "auto-replied by AI" marker in threads. Deploy to Vercel (done 2026-11-28). KPI cards | Reply endpoint; FCM tokens stored on the business item | Pending |
-| 4 | Gate-log charts on Analytics screen, mobile-responsive pass, seeded demo data, screenshots for the report | `gate_logs` read API | Pending |
+| 2 | Swap mock for polling the API. Google sign-in (Firebase Auth). FCM web push: service worker, save device token | DynamoDB schema agreed; messages carry intent, sentiment, confidence, route; read API | Sign-in and API polling done (Firebase Auth, owner-only guard, `useData.js`); FCM next |
+| 3 | Reply box wired to the gated Lambda. Gate badges and "auto-replied by AI" marker in threads. Deploy to Vercel (done 2026-11-28). KPI cards | Reply endpoint; FCM tokens stored on the business item | Gate badges, delivered marker, KPI cards done; owner reply pending |
+| 4 | Gate-log charts on Analytics screen, mobile-responsive pass, seeded demo data, screenshots for the report | `gate_logs` read API | Analytics from `gate_logs` done; mobile pass, screenshots pending |
 
 Rules for this track:
 - Frontend can start in Week 1 with no backend, using mock data. Mock shape must match the agreed DynamoDB schema, so agree the schema first.

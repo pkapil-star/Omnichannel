@@ -50,3 +50,8 @@ The Gemini zero-shot baseline for comparison is not run yet (free tier is about 
 - DynamoDB schema approval (`docs/SCHEMA.md`).
 - Gemini zero-shot baseline run (optional now). The gate-confidence calibrator is dropped for the cloud-first focus.
 - Trained models are not wired into the live pipeline.
+
+## Update 2026-12-02 (after week 1)
+
+Week 1 items are done and the work went well past them: the whole pipeline is deployed on AWS (webhook, SQS, worker with the gate, gated send, dashboard API) and the Vercel dashboard shows real data. WhatsApp works through the laptop bridge (`bridge/`). See `docs/MEMORY.md` for the state and `docs/RUNBOOK.md` for how to run it.
+

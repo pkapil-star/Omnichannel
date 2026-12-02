@@ -24,7 +24,7 @@ AWS Free plan is the cloud, with a $0 budget: only the Free plan credits and alw
 | Trained classifier (offline ML evidence) | scikit-learn Logistic Regression on Gemini embeddings, `data-pipeline/train.py`, 5-fold CV. Not in the live path; the worker uses the Gemini call above |
 | RAG match + confidence score | Gemini embeddings (768 dims) stored on the FAQ items in DynamoDB; the worker computes cosine similarity in memory (12 FAQs). No vector database |
 | LLM reply/summary generation | Gemini via the `google-genai` SDK, AI Studio API key (`GEMINI_API_KEY`), behind one function so the provider can be swapped |
-| Outbound auto-reply — gated | Lambda → WhatsApp Cloud API / Instagram Graph API / Gmail API |
+| Outbound auto-reply — gated | Lambda → `whatsapp-out` queue → laptop bridge → WhatsApp (demo); WhatsApp Cloud API / Instagram Graph API / Gmail API are the production options |
 | Owner notifications (urgent/low-confidence) | Firebase Cloud Messaging (web push) |
 | Owner login | Firebase Auth (Google sign-in, one allowed email); the API Lambdas verify the Firebase ID token. Cognito is the AWS-native alternative |
 | Owner dashboard | React/Next.js static export on Vercel (Hobby, free), auto-deployed from GitHub `main`; polls an API Gateway + Lambda API every 3–5 s |
@@ -58,7 +58,7 @@ Every evaluation (pass or fail) is logged to the DynamoDB `gate_logs` table with
 5. RAG embeds the query and compares it with the FAQ embeddings; top match has confidence 0.92.
 6. Gate: sentiment not negative, FAQ ✓, 0.92 ≥ 0.75 ✓ → auto-reply.
 7. Gemini generates a reply grounded in the matched FAQ.
-8. The gated send Lambda sends the reply via WhatsApp Cloud API; DynamoDB and `gate_logs` updated.
+8. The gated send Lambda stores the reply (`delivered=false`) and queues it in `whatsapp-out`; the laptop bridge sends it on WhatsApp and acks (`delivered=true`). DynamoDB and `gate_logs` updated.
 
 ### Walkthrough B: Complaint / negative → FCM push notify → owner replies
 

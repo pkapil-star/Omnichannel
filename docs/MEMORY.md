@@ -4,10 +4,11 @@
 
 ## Current Phase
 
-Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus is Cloud first on AWS ($0 Free plan), ML minimal.
+Phase 1 and Phase 2 are deployed and demoable (2026-12-02): WhatsApp (via the laptop bridge) and the simulator -> AWS webhook -> SQS -> worker + gate -> gated auto-reply, with the Vercel dashboard reading real data. Focus is Cloud first on AWS ($0 Free plan), ML minimal. How to run, deploy and demo it: `docs/RUNBOOK.md`.
 
 ## What's Built
 
+- **Live system (2026-12-02):** AWS stack `omnichannel` in `ap-south-1` (SAM, `infra/template.yaml`): webhook Lambda, worker Lambda (SQS triggers on `whatsapp` and `simulator`), gated send Lambda, bridge Lambda (`/bridge/outbox`, `/bridge/ack`), dashboard API Lambda (`/api/...` behind a Firebase JWT authorizer), 5 DynamoDB tables, SQS queues `whatsapp`, `simulator` (+DLQs) and `whatsapp-out`, SSM parameters, zero-spend budget. `bridge/` (Node, Baileys) links the developer's WhatsApp. Verified end to end: a real WhatsApp message through the bridge, FAQ auto-reply, complaint shown as Urgent without a reply. Run/deploy/demo steps and secrets map: `docs/RUNBOOK.md`
 - Docs: PRD, ARCHITECTURE, SCHEMA, MEMORY, WEEK1 in `docs/`, all rewritten for AWS
 - Labeled dataset (125 rows) and sample FAQ file (12 FAQs) in `data-pipeline/`
 - Simulator script `backend/simulator.py`
@@ -23,18 +24,16 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
   - Full Next.js 14 App Router project in `dashboard/` with static export (`output: 'export'`)
   - **Aesthetic Warm Palette**: Deep Espresso Brown (`#3B2418`), Warm Cream (`#F2E8DA` / `#FAF5EE`), Baby Blue highlights (`#8EC5FF`), and warm semantic tags
   - **Platform-Dedicated Left Navigation**: Dedicated views for Unified Inbox, WhatsApp, Instagram, Gmail, and SMS with real-time unread counter pills
-  - **Dynamic 2-Pane Split Layout**:
-    1. **Inbox Pane (Left)**: Compact customer list with platform badges, route pills, search bar, and decision filter chips
-    2. **Active Thread (Right)**: Full conversation history, AI decision reasoning bar, interactive reply box (press Enter to send), and resolve toggle
+  - **Glass / 3D redesign (2026-12-01, `dashboard/FRONTEND_GUIDE.md` has the full rebuild guide)**: mesh background, glass panels, sliding nav pill, 3D hover tilt, platform-coloured avatars (WhatsApp green, Instagram gradient, Gmail, SMS). Inbox list (search, sliding route filter: All / Auto-replied / Urgent / Needs you) and thread (route pill with confidence, AI vs owner bubbles, `delivered` marker). Data comes from `hooks/useData.js`: polls the API when `NEXT_PUBLIC_API_BASE_URL` is set, else mock data. In live mode the reply box is disabled (no owner reply path yet)
   - **Dynamic Login Experience** (`app/login/page.js`): Dual-panel login with real Firebase Auth (email/password and Google), owner email only; `components/AuthGuard.js` redirects everyone else to `/login`. The false "End-to-End Encryption" badge was replaced with "Secured with Firebase Authentication"
-  - **Analytics Screen** (`app/analytics/page.js`): Updated to the cream/brown/blue aesthetic with 6 stat cards, route donut chart, channel volume bar chart, and knowledge base hits chart
+  - **Analytics Screen** (`app/analytics/page.js`): auto-reply ring, route cards, per-platform bars, computed from the real gate logs (sample FAQ-hit card only in mock mode)
   - Build passes cleanly with 19/19 static pages generated
 
 ## What's In Progress
 
-- AWS: account, budget, tables, queues and the webhook, worker and send Lambdas are live. Left: IAM user and root MFA, dashboard API Lambda, FCM push
+- AWS: everything above is live. Left: IAM user and root MFA, FCM push for complaints, owner reply from the dashboard
 - Trained models stay offline; the backend classifies with the Gemini prompt
-- Frontend: Firebase login and Vercel deploy done; next is swapping mock data for the dashboard API and FCM. Login needs the owner user in Firebase Authentication > Users (email/password) or Google sign-in with the owner email
+- Frontend: login, glass redesign and live API polling are done and deployed. Left: owner reply, FCM, lint setup. Login needs the owner user in Firebase Authentication > Users (email/password) or Google sign-in with the owner email; the Vercel domain must be in Firebase Authorized domains
 - Dropped for now (optional if time is left): Gemini zero-shot baseline run, gate-confidence calibrator, more labeled rows
 
 ## Decisions Made
@@ -54,7 +53,7 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
 - Gemini via AI Studio key (`GEMINI_API_KEY`) through `google-genai`, behind one function. Back to the key from Vertex because there is no billing. Free tier is about 20 requests/day per model, enough for the demo but not for running all 125 rows at once; spread the evaluation over days or use a model with a higher limit
 - DynamoDB schema is proposed in `docs/SCHEMA.md` (same attributes as the approved Firestore schema plus table keys, `businessId`, `conversationId`). Needs developer approval before use
 - Branches: `main`, `frontend`, `backend`. Functions and data-pipeline live on `backend`
-- Initial channels for the 4-week demo: WhatsApp (Meta test number) + simulator script. Gmail and Instagram are future work
+- Initial channels for the 4-week demo: WhatsApp (through the laptop bridge, see the 2026-12-02 decision below) + simulator script. Gmail and Instagram are future work
 
 - Auto-reply stays on, RAG-only: confident FAQ + non-negative sentiment gets a reply; complaints and negative sentiment only notify the owner. This extends the project PDF, which says the agent never sends replies. State this in the report and demo
 - Plan: 4 weeks, dashboard has Inbox and Conversation screens plus Analytics from `gate_logs` (Looker Studio dropped with BigQuery). Frontend prompt written, mock data from `data-pipeline/dataset.jsonl`
@@ -90,6 +89,6 @@ Phase 1 — Ingest + Classify + Notify (in progress). Since 2026-11-17 the focus
    - Real FAQ questions scored 0.75-0.83, under the old 0.85 threshold, so the threshold sweep was run and the developer set 0.75. False auto-replies near the boundary are FAQ-like questions with no FAQ ("Do you do nails?" -> kids 0.677). Task-typed embeddings (RETRIEVAL_QUERY / RETRIEVAL_DOCUMENT) remain an option
 8. Done (2026-11-28): gated send. On auto_reply the worker writes a grounded reply with `generate_reply()` (Gemini, FAQ answer only, temperature 0.2) and invokes the send Lambda asynchronously. `functions/send/app.py` (rule 4, the only sender) re-reads that message's `gate_logs` row and refuses anything that is not auto_reply for the same messageId; for `simulator` "sending" = storing the outbound message (`direction: out`, `sentBy: auto`) and updating the conversation preview. WhatsApp = one more entry in `SENDERS` calling the Cloud API. Live test: "How much does a facial cost?" (0.945) got "Our facials start at Rs 800 for a cleanup and go up to Rs 2,500 for a gold facial", matching the FAQ. Tests: `functions/test_send.py`, `backend/test_worker.py`
 9. Done (2026-12-02): dashboard API Lambda (`functions/api/app.py`: conversations, messages, gate-logs, mark read, resolve) behind an API Gateway JWT authorizer for Firebase project `omnichannel-9ff67`; the Lambda also requires the owner email (SSM `/omnichannel/owner-email`). Stack redeployed with one explicit HTTP API (`ApiUrl` output; CORS for the Vercel domain and localhost; throttled to 20 req/s). Vercel env `NEXT_PUBLIC_API_BASE_URL` points at it, and the dashboard polls it (mock data only when that variable is empty). WhatsApp: `bridge/` (Node, Baileys) runs on the developer's laptop as a linked device, forwards messages to `/webhook/whatsapp` and delivers approved replies from `/bridge/outbox` (bridge Lambda, `whatsapp-out` queue, `delivered` flag on outbound messages, approved 2026-12-02). Verified on AWS with curl standing in for the bridge: FAQ -> auto_reply 0.9448 -> grounded reply in the outbox -> ack -> delivered=true; angry message -> push, no reply. Not yet verified: a real WhatsApp message through the bridge (needs the developer's QR scan)
-10. Done (2026-11-27, branch `frontend`, merged into `main` 2026-11-28): dashboard scaffolded on mock data (Next.js 14, Tailwind, Recharts; Inbox, Analytics, Login). Firebase Auth login added (owner email only, page guard) and deployed on Vercel. Next: FCM and swapping mock data for the dashboard API
+10. Done (2026-11-27, branch `frontend`, merged into `main` 2026-11-28): dashboard scaffolded on mock data (Next.js 14, Tailwind, Recharts; Inbox, Analytics, Login). Firebase Auth login added (owner email only, page guard) and deployed on Vercel. Mock data was swapped for the dashboard API on 2026-12-02. Next: FCM
 9. ML minimal: one gate results table on the labeled set
 10. Developer: reply "apply" for the web widget, summary and one-call classification (still pending)

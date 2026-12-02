@@ -4,6 +4,6 @@ import { useEffect } from 'react';
 
 export default function Home() {
   const router = useRouter();
-  useEffect(() => { router.replace('/inbox'); }, [router]);
+  useEffect(() => { router.replace('/login'); }, [router]);
   return null;
 }

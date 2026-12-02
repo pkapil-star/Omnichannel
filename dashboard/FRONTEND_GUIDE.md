@@ -27,7 +27,7 @@ Three screens:
 | `/inbox` | Sidebar + conversation list + chat thread |
 | `/analytics` | Performance: auto-reply ring, route cards, platform bars, top FAQs |
 
-`/` redirects to `/inbox`. `/conversation/[id]` is an old single-thread page, not linked anywhere (kept, old styling).
+`/` redirects to `/login`. `/conversation/[id]` is an old single-thread page, not linked anywhere (kept, old styling).
 
 Rules it follows (from `CLAUDE.md`):
 - Static site only (`output: 'export'`): no server, no SSR, so hosting is free.
@@ -62,7 +62,7 @@ dashboard/
 ├── app/
 │   ├── layout.js            # <html>, globals.css, wraps every page in <AuthGuard>
 │   ├── globals.css          # Tailwind, mesh background, .glass / .glass-dark utilities
-│   ├── page.js              # "/" -> router.replace('/inbox')
+│   ├── page.js              # "/" -> router.replace('/login')
 │   ├── login/page.js        # Login screen
 │   ├── inbox/page.js        # Inbox screen (list + thread)
 │   ├── analytics/page.js    # Performance screen

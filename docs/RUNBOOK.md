@@ -9,7 +9,7 @@ Read `CLAUDE.md` first (rules), then this file. State of the project is in `docs
 | Part | Where | Notes |
 |---|---|---|
 | Webhook, worker, gated send, bridge API, dashboard API | AWS Lambda, API Gateway HTTP API, SQS, DynamoDB, SSM (`ap-south-1`, Free plan, $0) | One SAM stack `omnichannel` from `infra/template.yaml` |
-| AI (classify, embed, reply) | Gemini API (AI Studio key in SSM) | Free tier: 100 embeds/min, classify takes 7-60 s |
+| AI (classify, embed, reply) | Gemini API (AI Studio key in SSM) | Worker uses `gemini-3.5-flash-lite` (~1 s; `gemini-3.5-flash` free tier is only 20 requests/day). Embeddings `gemini-embedding-001`, 100/min. A 429 in the worker log means a quota is used up |
 | Owner login | Firebase Auth, project `omnichannel-9ff67` (public id) | Owner email only |
 | Dashboard | Vercel (`omnidesk-dashboard`, https://omnidesk-dashboard.vercel.app), static Next.js from `dashboard/` | Auto-deploys on push to `main` |
 | WhatsApp | `bridge/` on the developer's laptop (Baileys, linked device) | Demo only, starts with demo mode OFF |

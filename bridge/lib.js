@@ -17,3 +17,17 @@ export function incoming(m) {
   const phone = from.split('@')[0].split(':')[0];
   return { from, name: (m.pushName || phone).slice(0, 128), text: text.slice(0, 4096) };
 }
+
+// libsignal (inside Baileys) prints whole session records, private keys included, when a chat session changes.
+const SESSION_DUMPS = ['Closing session:', 'Opening session:', 'Removing old closed session:', 'Session already closed'];
+
+/** Drops only those session dumps from console.info / console.warn; every other message still prints. */
+export function muteSessionDumps(con = console) {
+  for (const level of ['info', 'warn']) {
+    const original = con[level].bind(con);
+    con[level] = (first, ...rest) => {
+      if (typeof first === 'string' && SESSION_DUMPS.some((p) => first.startsWith(p))) return;
+      original(first, ...rest);
+    };
+  }
+}

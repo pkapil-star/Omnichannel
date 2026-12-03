@@ -6,7 +6,9 @@ import readline from 'node:readline';
 import makeWASocket, { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } from '@whiskeysockets/baileys';
 import qrcode from 'qrcode-terminal';
 import pino from 'pino';
-import { incoming } from './lib.js';
+import { incoming, muteSessionDumps } from './lib.js';
+
+muteSessionDumps();  // keep WhatsApp session keys out of the terminal (and out of screenshots)
 
 const { API_URL, SIMULATOR_SECRET } = process.env;
 if (!API_URL || !SIMULATOR_SECRET) {
